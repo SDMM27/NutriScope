@@ -469,3 +469,17 @@ En outre, l'objectif est d'intégrer les données dans un framework SQL (DuckDB 
 **Fait** : 10 questions hors catalogue mesurées (5/10 conformes, toutes des refus) ; corpus = 5 012 fiches générées (`src/corpus/fiches.py`, « non renseigné » jamais 0, 3 tests) + documents Nutri-Score ; 30 questions d'évaluation gelées et mesure de référence sans RAG : 23/30 conformes au contrat, 18/30 au comportement attendu.
 **Problème** : questions du bloc 2 réécrites faute du fichier formateur ; filtre médical trop large (bloque les repères PNNS) ; licence mangerbouger.fr = lien seulement, donc pas de PNNS dans le corpus ; réponses attendues `connaissance` encore à revérifier à la main.
 **Suite** : faire confirmer les licences et les réponses attendues, puis RAG (mardi-mercredi) et remesure sur `eval/questions.csv` jeudi.
+
+## TP 19 — Recherche dans les fiches (19/11/2026)
+
+**Fait** — Les 5 012 fiches sont présentes dans Chroma. Les huit tests et les six contrôles d’installation passent. Hit@5 de 12/14, dont 8/8 sur les produits et 4/6 sur les comparaisons.
+**Problème** — Sur E10, Prince chocolat manque dans le top 5. Sur E12, Lindt Excellence 85 % manque. Une seule des deux fiches attendues est retrouvée dans chaque cas.
+**Suite** — Tester une recherche par produit pour les questions de comparaison et mesurer son effet sur le même jeu d’évaluation.
+
+## TP 19 étapes 2-3 et TP 20 — documents découpés, réponses sourcées, évaluation mesurée (25/11/2026)
+
+**Fait** — `decouper()` avec chevauchement (5 tests) ; 25 extraits des 2 documents autorisés (`nutriscore_spf`, `nutriscore_viepublique`) indexés dans la collection `fiches` (5 037 entrées, 28 tests au vert) ; `repondre_source()` avec citations [n] (qwen3:8b) ; mesure complète sur les 27 questions ayant des sources attendues (`src/eval/mesure.py`) : hit@5 = 17/27, MRR = 0.7222 (`resultats/tp20_avant.csv`) ; itération 1 « fiches des codes-barres cités en tête » (`src/rag/comparaison.py`) : hit@5 = 19/27, MRR = 0.7407, comparaisons 6/6 — E10 et E12 corrigés ; itération 2 k=10 : aucun effet (hit@10 = 17/27, MRR identique). Synthèse : `resultats/tp20_synthese.csv`.
+
+**Problème** — E15–E20, E24, E25 restent sans hit : `doc:pnns_adultes` est hors corpus (licence mangerbouger.fr non confirmée par le formateur). À k=10, le top 10 HNSW n’est pas strictement un sur-ensemble du top 5 (E23 perd son hit).
+
+**Suite** — faire confirmer la licence PNNS pour indexer les repères et remesurer ; brancher `repondre_source()` comme outil `repondre_source` du TP 21 (25/11) ; rejouer `python -m src.eval.mesure` après toute réindexation.
