@@ -440,6 +440,12 @@ En outre, l'objectif est d'intégrer les données dans un framework SQL (DuckDB 
 **Fait** : nettoyé → Parquet ZSTD partitionné par rayon (12 partitions, 1 273 539 lignes, 48 Mo contre 239 Mo en CSV) ; cinq contrôles rejoués en DuckDB ; benchmark pandas / SQLite / DuckDB ; `docs/data/architecture.md` ; export `features_nutriscore_20261020.parquet` (461 698 lignes) ; 18 tests.
 **Décidé** : rayon = food group OFF de niveau 1 (`pnns_groups_1` est vide dans `food.parquet`) ; `unknown` reste une partition (56 %) ; base du benchmark = SQLite construite depuis le CSV nettoyé (PostgreSQL n'était pas démarré) ; préparation du CSV (`preparer_csv.py`) séparée de la conversion ; un `<export>.schema.json` par export daté, pour qu'un nouvel export ne réécrive pas la description d'un ancien.
 **Bloqué** : rien ; 319 sucres > glucides et 339 saturés > lipides (tolérance 0,5 g du TP 9) restent listés dans le contrôle 4, à trancher au TP 9.
+
+## Assistant — TP18, partie 1 (09/11/2026)
+**Fait** : copie de l’énoncé original dans `docs/tps/README_tp_18.md` et création du notebook pédagogique `notebooks/other/clement/tp18_1_architecture_assistant_guide.ipynb` : exercices d’architecture, contrat, garde-fous, catalogue, boucle outillée bornée et préparation de l’ADR.
+**Problème** : les exercices restent à compléter ; aucun appel de modèle ni démonstration réelle n’a été exécuté. La substitution TP16 reste différée ; l’export ML ne fournit pas de nom produit et filtre les manquants, donc la source de recherche doit être inspectée avant intégration.
+**Suite** : compléter progressivement les exercices indépendants, rédiger architecture et ADR avec une mesure réelle, puis réunir les intégrations et les preuves manquantes dans une seconde partie pour clore le TP18.
+
 ## Architecture de l'assistant — TP 18 (09/11)
 **Fait** : prototype d'appel outillé `src/assistant/` (outil `chercher_produit` conforme au contrat, boucle bornée à 4 tours, filtre médical, vérificateur de chiffres, mémoire de conversation bornée à 3 échanges, recherche par mots sur nom et marque, 73 tests) branché sur `qwen3:8b` (Ollama), client OpenRouter ajouté et comparaison exécutée dans `notebooks/tp18_assistant_llm.ipynb` sur le catalogue réel avec `openai/gpt-oss-20b:floor`, ADR 0001 et `docs/assistant_architecture.md`.
 **Problème** : sans prompt système, `qwen3:8b` (`think: false`) n'appelle jamais l'outil (0/5) ; avec, il appelle bien l'outil mais écrit « ne contient pas de fibres » pour une valeur absente et affirme qu'aucune alternative n'existe sans avoir cherché ; la comparaison OpenRouter est limitée à deux questions et ne constitue pas un benchmark général ; 27 codes en double dans les extraits.
@@ -469,3 +475,31 @@ En outre, l'objectif est d'intégrer les données dans un framework SQL (DuckDB 
 **Fait** : 10 questions hors catalogue mesurées (5/10 conformes, toutes des refus) ; corpus = 5 012 fiches générées (`src/corpus/fiches.py`, « non renseigné » jamais 0, 3 tests) + documents Nutri-Score ; 30 questions d'évaluation gelées et mesure de référence sans RAG : 23/30 conformes au contrat, 18/30 au comportement attendu.
 **Problème** : questions du bloc 2 réécrites faute du fichier formateur ; filtre médical trop large (bloque les repères PNNS) ; licence mangerbouger.fr = lien seulement, donc pas de PNNS dans le corpus ; réponses attendues `connaissance` encore à revérifier à la main.
 **Suite** : faire confirmer les licences et les réponses attendues, puis RAG (mardi-mercredi) et remesure sur `eval/questions.csv` jeudi.
+
+## 25 novembre 2026 — Mise en place des outils de développement
+
+### Ce qui a été fait
+
+La branche `Klement/CI/mettre_a_jour_les_outils` ajoute une configuration commune des dépendances et des outils de développement avec `uv`. Le fichier `pyproject.toml` fixe Python 3.12, déclare les dépendances du projet et les groupes d’outils de développement et de notebooks ; `uv.lock` enregistre les versions résolues et `requirements.txt` fournit un export compatible avec `pip`.
+
+Ruff est configuré pour le code Python du dépôt, avec une longueur de ligne de 120 caractères et la cible Python 3.12. Le code de `src/` et les tests ont été reformatés avec Ruff. Une configuration pre-commit ajoute des vérifications Ruff et pytest avant les commits.
+
+Un état des lieux du Kanban a également été ajouté dans `docs/etat-des-lieux-kanban-2026-11-25.md`, à partir des branches et documents disponibles dans le dépôt.
+
+### Décisions et limites
+
+La dépendance aux outils passe désormais par `uv` pour que l’installation et les commandes de développement utilisent l’environnement déclaré dans le projet. `requirements.txt` reste disponible pour les usages fondés sur `pip`.
+
+Les hooks pytest sont configurés, mais leur exécution lors de cette mise à jour n’est pas consignée comme une validation. Le reformatage Ruff a été appliqué ; aucun résultat de tests ou de vérification Ruff n’est ajouté ici sans exécution vérifiée.
+
+## 25 novembre 2026 — Pipeline de bout en bout TP13
+
+- Les cinq étapes s'exécutent depuis une commande et partagent le nettoyé daté. Le journal JSONL trace les succès, les échecs et les durées.
+- Le pipeline a traité un échantillon de 10 000 lignes et le fichier complet de 4 811 891 lignes. PostgreSQL et le Parquet partitionné comptent chacun 1 273 539 produits sur le jeu complet. L'export ML contient 461 698 lignes.
+- Un clone local neuf a reproduit le flux sur l'échantillon. Sa suite de tests a révélé que le benchmark Windows utilisait `psutil` sans dépendance directe. Le paquet est désormais déclaré pour Windows.
+- Après installation de la dépendance déclarée, les 149 tests passent dans ce clone, dont 12 nouveaux cas propres au pipeline TP13.
+- Les commandes, durées et conventions du split sont consignées dans [le guide TP13](data/pipeline.md). Le retour de l'autre équipe reste à recueillir.
+
+## 26 novembre 2026 — Classification du Nutri-Score (TP14)
+
+Sur l’échantillon Open Food Facts et le split figé du TP13, la forêt aléatoire pondérée atteint un F1 macro de 0,85860 en validation croisée et de 0,85775 sur le test. L’expérience de fuite confirme que le score numérique doit être exclu des entrées. Les erreurs de test documentent des hypothèses liées à la qualité des fiches, au référentiel et au périmètre des produits.
