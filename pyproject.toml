@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "duckdb==1.5.5",
+    "fastapi==0.165.0",
     "matplotlib==3.11.1",
     "numpy==2.5.1",
     "pandas==3.0.5",
@@ -11,6 +12,7 @@ dependencies = [
     "pyarrow==25.0.0",
     "scipy==1.18.1",
     "sqlalchemy==2.0.52",
+    "uvicorn==0.55.0",
 ]
 
 [dependency-groups]
@@ -19,6 +21,7 @@ dev = [
     "ruff==0.17.6",
     "pre-commit==4.7.0",
     "mypy>=2.4.1",
+    "httpx==0.28.1",
 ]
 notebooks = [
     "ipykernel>=7.4.0",
