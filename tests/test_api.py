@@ -77,3 +77,61 @@ def test_produit_inconnu(client):
 def test_code_invalide(client):
     response = client.get("/produits/abc")
     assert response.status_code == 422
+
+
+# ---------- POST /assistant ----------
+# Les tests n'appellent jamais le vrai Ollama : on le remplace par un faux client.
+
+
+class FauxClient:
+    """Renvoie, à chaque appel de discuter(), le message suivant de la liste préparée."""
+
+    modele = "faux-modele"
+
+    def __init__(self, messages_prepares):
+        self.messages_prepares = list(messages_prepares)
+
+    def discuter(self, messages, outils):
+        return self.messages_prepares.pop(0)
+
+
+class ClientEnPanne:
+    """Simule Ollama arrêté : discuter() lève la même erreur que ClientOllama."""
+
+    modele = "faux-modele"
+
+    def discuter(self, messages, outils):
+        raise ConnectionError("Ollama injoignable")
+
+
+# 1er tour : le modèle demande l'outil chercher_produit ; 2e tour : il répond.
+SCENARIO_NUTELLA = [
+    {"tool_calls": [{"function": {"name": "chercher_produit", "arguments": {"code": NUTELLA}}}]},
+    {"content": "Le Nutella contient 56,3 g de sucres pour 100 g."},
+]
+
+
+def test_assistant_repond(client, monkeypatch):
+    monkeypatch.setattr(main, "ollama_client", FauxClient(SCENARIO_NUTELLA))
+    response = client.post("/assistant", json={"question": "Le Nutella est-il sucré ?"})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["answer"] == "Le Nutella contient 56,3 g de sucres pour 100 g."
+    assert data["model"] == "faux-modele"
+
+
+def test_assistant_donne_ses_sources(client, monkeypatch):
+    monkeypatch.setattr(main, "ollama_client", FauxClient(SCENARIO_NUTELLA))
+    response = client.post("/assistant", json={"question": "Le Nutella est-il sucré ?"})
+    assert response.json()["sources"] == [f"fiche produit {NUTELLA}"]
+
+
+def test_assistant_indisponible(client, monkeypatch):
+    monkeypatch.setattr(main, "ollama_client", ClientEnPanne())
+    response = client.post("/assistant", json={"question": "Le Nutella est-il sucré ?"})
+    assert response.status_code == 503
+
+
+def test_assistant_question_vide(client):
+    response = client.post("/assistant", json={"question": ""})
+    assert response.status_code == 422
