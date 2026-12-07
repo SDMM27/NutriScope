@@ -514,6 +514,14 @@ Les hooks pytest sont configurés, mais leur exécution lors de cette mise à jo
 - Après installation de la dépendance déclarée, les 149 tests passent dans ce clone, dont 12 nouveaux cas propres au pipeline TP13.
 - Les commandes, durées et conventions du split sont consignées dans [le guide TP13](data/pipeline.md). Le retour de l'autre équipe reste à recueillir.
 
+## Orchestration LangChain — TP 21 (25/11/2026)
+
+**Fait** : `notebooks/tp21_langchain.ipynb` — agent LangChain/LangGraph (`create_agent` + `InMemorySaver`, mémoire par `thread_id`), trois outils déclarés (`chercher_produit` réel du TP 18, `substituer` et `repondre_source` en stubs en attendant les TP 16/19-20), scénarios multi-tours rejouables (« bon pour la santé ? → pourquoi ? → propose mieux → et en bio ? ») et boucle interactive, garde-fou déterministe `detecter_hors_perimetre` appelé avant chaque invoke (refus persisté via `update_state` sans appel au LLM), `system_prompt` renforcé (périmètre nutrition, refus hors sujet et médical), journalisation active : `poser_question` écrit une ligne JSONL par échange (horodatage, question, outils + arguments + résultats, réponse, latence, tokens, refus) dans `resultats/journal_tp21/conversation_<thread_id>.jsonl` — un fichier par conversation.
+
+**Problème** : `substituer` / `repondre_source` renvoient `non_disponible` (stubs) ; le hors-sujet général n'est couvert que par le prompt (probabiliste), le filtre déterministe ne gère que le médical — une réponse hallucinée sur une question sport a été observée avant renforcement du prompt.
+
+**Suite** : revue croisée de 10 min avec l'assistant d'une autre équipe, remarques en issues (point 5 du TP 21) ; brancher le moteur de substitution (TP 16) et le RAG (TP 19-20) dans les stubs ; tests adverses et prompt définitif au TP 22.
+
 ## 26 novembre 2026 — Classification du Nutri-Score (TP14)
 
 Sur l’échantillon Open Food Facts et le split figé du TP13, la forêt aléatoire pondérée atteint un F1 macro de 0,85860 en validation croisée et de 0,85775 sur le test. L’expérience de fuite confirme que le score numérique doit être exclu des entrées. Les erreurs de test documentent des hypothèses liées à la qualité des fiches, au référentiel et au périmètre des produits.

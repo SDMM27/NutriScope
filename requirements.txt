@@ -53,6 +53,7 @@ anyio==4.16.0 \
     #   fastapi
     #   httpx
     #   httpx2
+    #   langsmith
     #   openai
     #   starlette
     #   watchfiles
@@ -146,6 +147,7 @@ certifi==2026.11.20 \
     #   httpcore
     #   httpx
     #   kubernetes
+    #   langchain-core
     #   requests
 cfgv==3.5.0 \
     --hash=sha256:a8dc6b26ad22ff227d2634a65cb388215ce6cc96bbcc5cfde7641ae87e8dacc0 \
@@ -254,6 +256,10 @@ distlib==0.4.4 \
     --hash=sha256:ca4175b4ac7f71223cc30ed7248c45d2b38c2439d8ee6e498ab67ed63cf3508d \
     --hash=sha256:cf09d55b1e85a89576b036aeb71550bfd68320f3f21761ca329eadadad918638
     # via virtualenv
+distro==1.9.0 \
+    --hash=sha256:2fa77c6fd8940f116ee1d6b94a2f90b13b5ea8d019b98bc8bafdcabcdd9bdbed \
+    --hash=sha256:7bffd925d65168f85027d8da9af6bddab658135b840670a223589bc0c8ef02b2
+    # via langsmith
 duckdb==1.5.5 \
     --hash=sha256:2725d2b9ace3a4e75d72fc5a239f6a44b502c580edadb8fb2676db772c5f9282 \
     --hash=sha256:33db46679b071f108d57139493dee2d37e1f5efcf5c5c039c2969eed11a6c8a7 \
@@ -396,12 +402,17 @@ httptools==0.9.0 \
 httpx==0.28.1 \
     --hash=sha256:75e98c5f16b0f35b567856f597f06ff2270a374470a5c2392242528e3e3e42fc \
     --hash=sha256:d909fcccc110f8c7faf814ca82a9a4d816bc5a6dbfea25d6591d6985b8ba59ad
-    # via chromadb
+    # via
+    #   chromadb
+    #   langchain-core
+    #   langgraph-sdk
+    #   ollama
 httpx2==2.18.1 \
     --hash=sha256:72412b3d2491b60287ed0d261b197e3b1b884212a2054925cc486a8f3d878372 \
     --hash=sha256:f88c9d269efd0b6ee4a8e646a58d2729e91deca8573c99b735de5c9623cb58d6
     # via
     #   huggingface-hub
+    #   langsmith
     #   openai
 httpx2-jsfetch==1.0 ; sys_platform == 'emscripten' \
     --hash=sha256:70a0e3eabfef7cce5ad9c629f7d01ca05e418f586646f4ddf14782e4c1454c60 \
@@ -457,6 +468,16 @@ joblib==1.6.0 \
     --hash=sha256:2ccc96785b12046c08fd6d55839c12857831b54a3c1673ffadd2f04bfc4eda03 \
     --hash=sha256:3dbbf9f6e4b592a2357b854608e980fe6390d131d7a82f011a377ef2ebef7aba
     # via scikit-learn
+jsonpatch==1.48 \
+    --hash=sha256:389f25f006940b7bc939c33ca0f6cf8875527dc70599520652a269040ce40b63 \
+    --hash=sha256:81e9a03754137a1201d9b534ddd599cc0eb5983fe941bce238dc8a76e442bb94
+    # via langchain-core
+jsonpointer==3.12 \
+    --hash=sha256:7a3dcc11b64053eaa9c549e85e413f8d40a075215f793a331bed9182a14251ae \
+    --hash=sha256:89f391335ee2719ae72149e1bf30a4d4c7c5d92f15a3f53faa8d20cc7c6c7f19
+    # via
+    #   jsonpatch
+    #   langchain-core
 jsonschema==4.26.0 \
     --hash=sha256:0c26707e2efad8aa1bfc5b7ce170f3fccc2e4918ff85989ba9ffa9facb2be326 \
     --hash=sha256:d489f15263b8d200f8387e64b4c3a75f06629559fb73deb8fdfb525f2dab50ce
@@ -490,6 +511,54 @@ kubernetes==37.0.3 \
     --hash=sha256:862069ade8490916018a0a4e303050700f96f887edb5ec25db325a5212cb3923 \
     --hash=sha256:99a4d2154a884793e308e994a8808a64e548a17f2f525d52919eed1d9c2c58fe
     # via chromadb
+langchain==1.5.2 \
+    --hash=sha256:63816aee7f55503db5c4f266a0874047d417957ae70cbf27397325c584982c52 \
+    --hash=sha256:e6c2df67337cae4f13b93460e586084ad8c7c7cfd540d27e2572a96308747a7c
+    # via nutriscope
+langchain-core==1.9.2 \
+    --hash=sha256:52d852ce8265d81841e1daf577a641fd39a622f681035f22ce15c76997f17064 \
+    --hash=sha256:db029a1725c307cc2f525d03329e1fccec32f347e0293d9ec5afb58b2f123717
+    # via
+    #   langchain
+    #   langchain-ollama
+    #   langgraph
+    #   langgraph-checkpoint
+    #   langgraph-prebuilt
+    #   langgraph-sdk
+langchain-ollama==1.1.0 \
+    --hash=sha256:43ac83a6eacb0f43855810739794dd55019e0d9b17bdcf3ecb3b1991ac3b59dd \
+    --hash=sha256:f776f56f6782ae4da7692579b94a6575906118318d1023b455d7207f9d059811
+    # via nutriscope
+langchain-protocol==0.0.22 \
+    --hash=sha256:61267bc9f478c9df35ccdafd9fdf556b2698435232d59def54b3809bb02585bb \
+    --hash=sha256:d264998a507b735320c15a7b366051cbf41e21f771bea1b03a911f2c58af02e7
+    # via
+    #   langchain-core
+    #   langgraph-sdk
+langgraph==1.2.24 \
+    --hash=sha256:312f9a75c1aa0dde5571da32c5c24b891e726fa9781b835b956ec6d9746fa943 \
+    --hash=sha256:86b0dd611b7201cb393da2de0e064029c1bef520f11a5e6ee04be53c2a815bc7
+    # via
+    #   langchain
+    #   nutriscope
+langgraph-checkpoint==4.3.2 \
+    --hash=sha256:60e02eb2c2eefc4c22fb1549f1c90b85ce9617377604596c5f34fbd6af0bd6e9 \
+    --hash=sha256:fcab8468c7e965d7055e2a35c253d73a145624ef4728b150ca7c361f4afca286
+    # via
+    #   langgraph
+    #   langgraph-prebuilt
+langgraph-prebuilt==1.1.3 \
+    --hash=sha256:7b55eb1c2004348b73b9af9e2f81e5f3eda47dcf13d885ccb4195538426c55ce \
+    --hash=sha256:7ee72332e925000e3d24d2d491dd0ebb9d3a44dbffe650185943b730a832cf6d
+    # via langgraph
+langgraph-sdk==0.4.14 \
+    --hash=sha256:13eb1fee92504d87c1f0f43c8e213e7ba0a46bd23a07e3198e413d48efac5833 \
+    --hash=sha256:d47a6755890ae537aa80613a3138680ac77f5d256a2d3953af95a96328e6964d
+    # via langgraph
+langsmith==0.16.9 \
+    --hash=sha256:1395bd6d9e84aec6746d78ad39a1dd48f4ce3ac405f0fd39ebc012e07bd074fe \
+    --hash=sha256:b6ad9fc5a779f53fcdaea525822f533a4f146f00e2749abf52074a6dd78d63fb
+    # via langchain-core
 librt==0.17.0 ; platform_python_implementation != 'PyPy' \
     --hash=sha256:141397d9905db1ed882c34fdd77be46738ceedbbfbc1a2a18286bb76037fa1b4 \
     --hash=sha256:198560588a78f95bcd726711bee28c61dafd65622a0f2056e826d062f064eab1 \
@@ -627,6 +696,10 @@ oauthlib==4.0.1 \
     # via
     #   kubernetes
     #   requests-oauthlib
+ollama==0.6.5 \
+    --hash=sha256:0d1eb35e5ed7ab98c87a08b2f9012abb491ce96cedfcc06ee3985f384d5284cd \
+    --hash=sha256:0f728db8cfe36eb84e7b0cecdc320033dd6a9ccd4444fd0fdb82fd06c07fca8c
+    # via langchain-ollama
 onnxruntime==1.32.0 \
     --hash=sha256:64d394c69d561af3efd4d4f49dcac8f11d0ce135a20701c16d53b74056cd4cf8 \
     --hash=sha256:99e1074c4b2197accd5073052a465361be17b89c093b8ffb6e6bd8f986c52df8 \
@@ -688,7 +761,21 @@ orjson==3.13.0 \
     --hash=sha256:d1de5eb04485110c5da4c657e49168995d55e076b1ce60f1a042e254f4186c4f \
     --hash=sha256:fb8644dc6d705e1269ed2842bf4dbe2b4e50d670de503bf79d5cef3a5148a4c7 \
     --hash=sha256:fbbad6b9b1da43f25c1f5b20cd5a268e028a2fc95d5a8d1ade6059973bc71584
-    # via chromadb
+    # via
+    #   chromadb
+    #   langgraph-sdk
+    #   langsmith
+ormsgpack==1.13.1 \
+    --hash=sha256:74b9a01e162b90c36d518960ff24ff27989c09b7f8996d6102eeab4f788cdeb0 \
+    --hash=sha256:803143ae0ab68e55baa14967595332e5c372b7f27f1ddf1b5b115329b17ccc41 \
+    --hash=sha256:c0098ca1145f64c07a12ad08156220c51a41904ad51ef5d8038ddd284aca6525 \
+    --hash=sha256:d21eac6c6b9c819937b655ef3d8c2473a28cf24de3f1bb75a0d43b753b50f4ed \
+    --hash=sha256:d46dd75650b915178caf4684e7aee60de95b9f53fba18232b9de23a25823bd4e \
+    --hash=sha256:dc47115ac21d739709ed50a474a60d8a1fcb92b9d7ebcdbf2f8937666c01c71f \
+    --hash=sha256:debfa1ee89fe5d2ae80135022d2e214372041735a71f1d47723f1ce9caf1e9b1 \
+    --hash=sha256:f0be5b1955eca8f9a69f408a7170a5ad0bb05f7bda79a5a5ee6df441a5ec1e5d \
+    --hash=sha256:f817950f3c268af028bcd764a7d9c7c9743f358d00f34ea0962a9dbfee3b3889
+    # via langgraph-checkpoint
 overrides==7.7.0 \
     --hash=sha256:55158fa3d93b98cc75299b1e67078ad9003ca27945c76162c1c0766d6f91820a \
     --hash=sha256:c7ed9d062f78b8e4c1a7b70bd8796b35ead4d9f510227ef9c5dc7626c60d7e49
@@ -699,6 +786,8 @@ packaging==26.4 \
     # via
     #   build
     #   huggingface-hub
+    #   langchain-core
+    #   langsmith
     #   matplotlib
     #   onnxruntime
     #   pytest
@@ -862,6 +951,11 @@ pydantic==2.14.4 \
     #   chromadb
     #   fastapi
     #   kubernetes
+    #   langchain
+    #   langchain-core
+    #   langgraph
+    #   langsmith
+    #   ollama
     #   openai
     #   pydantic-settings
     #   typer
@@ -931,6 +1025,7 @@ python-dotenv==1.2.4 \
     --hash=sha256:42269a8a5b3fd54ffa6f3d84b18abed50064717576b4ecf03dc4a55d8aa04fdc \
     --hash=sha256:f0d53e69935a851c0dcc78f3ab7aaccd8cabef0b92382b576b824212902873c0
     # via
+    #   nutriscope
     #   pydantic-settings
     #   uvicorn
 pyyaml==6.0.4 \
@@ -949,6 +1044,7 @@ pyyaml==6.0.4 \
     #   chromadb
     #   huggingface-hub
     #   kubernetes
+    #   langchain-core
     #   pre-commit
     #   uvicorn
 referencing==0.37.0 \
@@ -962,11 +1058,17 @@ requests==2.34.2 \
     --hash=sha256:f288924cae4e29463698d6d60bc6a4da69c89185ad1e0bcc4104f584e960b9ed
     # via
     #   kubernetes
+    #   langsmith
     #   requests-oauthlib
+    #   requests-toolbelt
 requests-oauthlib==2.0.0 \
     --hash=sha256:7dd8a5c40426b779b0868c404bdef9768deccf22749cde15852df527e6269b36 \
     --hash=sha256:b3dffaebd884d8cd778494369603a9e7b58d29111bf6b41bdc2dcd87203af4e9
     # via kubernetes
+requests-toolbelt==1.0.0 \
+    --hash=sha256:7681a0a3d047012b5bdc0ee37d7f8f07ebe76ab08caeccfc3921ce23c88d5bc6 \
+    --hash=sha256:cccfdd665f0a24fcf4726e690f65639d272bb0637b9b92dfd91a5568ccf6bd06
+    # via langsmith
 rich==15.0.0 \
     --hash=sha256:33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb \
     --hash=sha256:edd07a4824c6b40189fb7ac9bc4c52536e9780fbbfbddf6f1e2502c31b068c36
@@ -1059,7 +1161,9 @@ shellingham==1.5.4 \
 sniffio==1.3.1 \
     --hash=sha256:2f6da418d1f1e0fddd844478f41680e794e6051915791a034ff65e5f100525a2 \
     --hash=sha256:f4324edc670a0f49750a81b895f35c3adb843cca46f0530f79fc1babb23789dc
-    # via openai
+    # via
+    #   langsmith
+    #   openai
 sqlalchemy==2.0.52 \
     --hash=sha256:1b2d9e507a458832adcfbd8af6e2036ddf069b7710b799448542ebccae2dceee \
     --hash=sha256:2d5e53e36e37129fe0be8b9d08b6e4052c10a963ee6cda56c8c10dcc194b99ca \
@@ -1078,7 +1182,9 @@ starlette==1.10.0 \
 tenacity==9.2.1 \
     --hash=sha256:9e56f17539296baab7beabb08b92f6ee3d7be92d8be72d763360677c2ad6580e \
     --hash=sha256:a606b5c808d0cded4a359d5b9932d867ff2a6a6b64d37350260fd01bbdf83839
-    # via chromadb
+    # via
+    #   chromadb
+    #   langchain-core
 threadpoolctl==3.8.0 \
     --hash=sha256:01080674ad7ac6182429c918a79de92da789bb448acc02fc0b620b1abd6b6137 \
     --hash=sha256:f1b49c82704d50f13ffae019c727b0fa4f6791a58f48f06a09c45face1be66da
@@ -1131,6 +1237,9 @@ typing-extensions==4.16.0 \
     #   httpx2
     #   huggingface-hub
     #   kubernetes
+    #   langchain-core
+    #   langchain-protocol
+    #   langsmith
     #   mypy
     #   openai
     #   opentelemetry-api
@@ -1163,6 +1272,29 @@ urllib3==2.8.0 \
     # via
     #   kubernetes
     #   requests
+uuid-utils==0.20.0 \
+    --hash=sha256:0fe147a2dcd1ebda972093633dc020933ffe9f1670629326b41750b6146cf846 \
+    --hash=sha256:14be3060c8c6331d864a9fc55732c176a2203314d8083b53a0625802b9e029da \
+    --hash=sha256:15a28c2a318e672aee8c9f57c1081f41f04717d8733a3d8ec0effd547943e304 \
+    --hash=sha256:1a707355b3eeb0c9d8296b8799ad1539dfdeff2046af4b755f16bfc9122383c7 \
+    --hash=sha256:385a7b26f5e0528c8fcaf2a8a028cae42e69f8ac54b55dbae5732402e623bf64 \
+    --hash=sha256:754182d6fddcf2fca3ee4c9172c8f36a8b1ea42c0a17528c51cfeb2233afdfc1 \
+    --hash=sha256:7b598789e5a230fc74cd29cb26a3f9686624ed2eb566d7628265a3df16cf5b68 \
+    --hash=sha256:8b48c069f5bea4428a107b636f34372b1626b7301a0f11802cc07f39cda23aed \
+    --hash=sha256:92e9b04017f943003b35aeffecd7b3212471b14f6543aa172569419671d5d059 \
+    --hash=sha256:9e45095e7e1bc2de8d03b106834d432efd08b16de3d3e9d0933dea00066cb16b \
+    --hash=sha256:a9b5b90d2e07e18272d94f416c49b5fdc6fef52d9f1cab52605dc4dac2f3e749 \
+    --hash=sha256:aad2016caaa0b5cb3ef23d6630b8b184308d5f2d1988576fa1abb2e1d9bcd7c6 \
+    --hash=sha256:b36b0b55e4676b60e152bd0d6eb04033c12948771f44785e05f1f32b9076221f \
+    --hash=sha256:bdca3560117615559f23fe94db81ddb059ab5b4bd1e22e33eebf19ff49986cd2 \
+    --hash=sha256:cabee5e3f20a530387566f89275d2e9bfaf12040fc1c92d78ff4c460c9d28887 \
+    --hash=sha256:ceaed1182b6e9f17805bbb37a8764f1c02b8a84a7b2e2ebccc26ae72965974dd \
+    --hash=sha256:f27638ee3d66e9e4e5241afffbc2419e70e1f6851ffc94fc2d031b694a4d4e0a \
+    --hash=sha256:fa5a802954d2b939d1742817e5f714365622e5894fed863fead678ac69eb1fde \
+    --hash=sha256:ffa0842a682f65b565befbfcf792b7b029edfb3cffaeb8dc382c458f49980591
+    # via
+    #   langchain-core
+    #   langsmith
 uvicorn==0.55.0 \
     --hash=sha256:b65ae5f0f30cdcbc26a104b93d7d19723aa5f46fec3915a6c247d5795449331c \
     --hash=sha256:bee604c5af6e15fb0584913c632b222c09db1048c26fc05053203207c4b9e37d
@@ -1232,7 +1364,46 @@ websockets==17.4 \
     --hash=sha256:cfbbba4597f19ad717f79fd3f2a67ae7efae647bd6a61e14554e1b5ad242a5bf \
     --hash=sha256:d0acd8191c0e5a61d1c27bfa33b6ec8431982299f5d71c02129aa4f16f182ad0 \
     --hash=sha256:dde9cd67f18803949ebf96de8aba12b8ec5ee3115e34c75a2db85a3b0a6c20d5
-    # via uvicorn
+    # via
+    #   langgraph-sdk
+    #   langsmith
+    #   uvicorn
+xxhash==4.1.0 \
+    --hash=sha256:01cb3dc9601772fdf7a21b4384c9508d671f5d74b549cfd86cca0ebf8019ed32 \
+    --hash=sha256:05bf1466e7eab5980d21bd4b40613d551ab0076543fb82d7568222e11641712d \
+    --hash=sha256:09b78ce392272a9d121feb2fe6cb48d9538aa882bf8210485da4623e408b5b86 \
+    --hash=sha256:0e687251ab499b3e6efaa0ed18e65a577d805ee59d7ac5347716489f6972b7ac \
+    --hash=sha256:0e8aedb5a086b9c65e8eb28f9c9448fb9ec78b1e3d05f006d36c08d7f1e98a50 \
+    --hash=sha256:110087e3fb60c49a849b50aad0830d9025efe3dd76ec8a286e181c7db7e165d1 \
+    --hash=sha256:13447184b2366346fcb26efc0b1cebd385c7bf32bbcb40dd3b4c7de96f856b27 \
+    --hash=sha256:149940775d6a279baed5d90f1166a6c549443a3d4e922b3d6ded8bc6f491aae1 \
+    --hash=sha256:163e47667ae6449ddbcb58aff4b9a32e937473cdca927fe74e0685919b226d88 \
+    --hash=sha256:209ebf5566ae704a931782527a0143e7676d7fbc9a4df4ff91431730691aff0d \
+    --hash=sha256:34b86625dc36b54403b525e1d7b74a64343d9b65cee6e94872c6bd70722267ac \
+    --hash=sha256:3974257e8704f0a10f5f884bcdaac51b1f235c2673548372ea96a31ce184ebcf \
+    --hash=sha256:4412e8ab944d019411713ceada7cb4cb6891f7f8202ada33fc904d10b6270455 \
+    --hash=sha256:5a46ad49e39949f7036b59b63a76ecf699cbc883f68c709c215a409845e293c5 \
+    --hash=sha256:5d3579df3d7cc8ca602bdb74fe2b1ac25ee477aea2c7783a103a777c3c55ebcf \
+    --hash=sha256:603ff2f537328c225b1fb2e585c86bbc14eeecf9807434597a2c2beb7754d5d3 \
+    --hash=sha256:61ae63632bf7aaab0e7fd53f669c1f33a2bdd4ffa2a2dbf836b9ef1f1b4337d8 \
+    --hash=sha256:71e444112ff3207c51b5b499c1d61a75ebc4c08c6a763e0e250fe9565e05b62d \
+    --hash=sha256:7d36f8e580a333e204f0a8545d357ad2f92f15f2130da7ea321446aa0218b0d6 \
+    --hash=sha256:9022c73e4744f691d9861e595d9b34cad40747ff56ed4d16e79bdc2730cc8c85 \
+    --hash=sha256:9917577060294726864d10ad8953f797e0c5b601ce0d95c82eaeba57df8ddae9 \
+    --hash=sha256:a37ddd3bae6fd44b6fb38becc609d51ebf343903963aa41e570da781e579a883 \
+    --hash=sha256:af116cb3e71c397597cbde664dd759280d783a7116685c06203a86d6ccff4b72 \
+    --hash=sha256:c9b288e4c1f5dae54417bc8a05e6f6daf505783d916b4783f4dd2f2e7d5db486 \
+    --hash=sha256:ca7b167cdf6b2c2729cbd2bd6c33e4c1c1ab799890345ce38117b31dcacfea3a \
+    --hash=sha256:cc55a793d4c31372fbb08ef7666b28d5145f52df393c0ca2e9efdb4a0e7c9b41 \
+    --hash=sha256:cf96dbe95b72c769be20bf2d8fb2b9e08a90b690761b310d52502a59e9dd0de0 \
+    --hash=sha256:d065c2f85f7e259825fab08c897719098bcc4bc6228cbe6eb980d3bcff776352 \
+    --hash=sha256:d69de1abef8cdd90e914b8723588954b3055175db2b5874ed3cfbc8ddfaf77b5 \
+    --hash=sha256:e573bca79091694a9970fa4c01315ba11b1edac34eba286546b2e29d4c341178 \
+    --hash=sha256:f599d8f001d093746ea1c8adeded9a09811f25405b2f3d23ccdcb45ba97593ae \
+    --hash=sha256:f7595ad7102309d686d8aa4fdad9b7f7fe80240cb041d580dae2a01986436009
+    # via
+    #   langgraph
+    #   langsmith
 yarl==1.25.1 \
     --hash=sha256:03dd38de09bc213e9a8b29761eec33ee1d5318dac0e49d8af36e4d27830e23a7 \
     --hash=sha256:419f392a1da624877975709e3864dfe833af6cc7671b39318086d456e288380c \
@@ -1254,3 +1425,21 @@ yarl==1.25.1 \
     --hash=sha256:e80f557716fd765439577131e526b8942ffc2c07bdbc5e39fa62f660ba1e963f \
     --hash=sha256:f61964f235a43738bfac50da46fc4254943a7eea3051aeb0b6fc7c992c29fadc
     # via aiohttp
+zstandard==0.26.0 \
+    --hash=sha256:28b0d936b3dd34d22ad6d7500f5c6201ad0c3639c54d24e6ecacccc3a1ac684b \
+    --hash=sha256:2cb7962ce479924514f23a9c7504d1b15eb98c14838a9063b04596705d0cace1 \
+    --hash=sha256:2fb8c1988e6643fec7b845ae90440fe31db2488006540030433dbb324eb61125 \
+    --hash=sha256:3f68086548586d383636e038ee2f339ad1b977263c34676a3e7656ac710d160a \
+    --hash=sha256:56d2417264506e669ea3a2754d33a1caedc9afa6027f5efad8471d5ac4325827 \
+    --hash=sha256:646cb1aba54d54c16177332723d0c92e93ceb68a0887213260f6ebf55451bd51 \
+    --hash=sha256:765358c9e7f8eb796c31bed656c33c8355cb8c739bb039baf080097b11a15c6d \
+    --hash=sha256:9e8bab3f46895deceff6f1476d06023c691ba4915d3b40f593a93af30621212a \
+    --hash=sha256:9ee8f2c780ebbb80bc8e801f27a75d47a9472a278fc2135cca7cec4656e53b34 \
+    --hash=sha256:a4de0f29ec49d182e0b86a657a02e8f322c1ef733d259337df7702e934ea5328 \
+    --hash=sha256:cb136e33ff75a31a96be92e134dff88c34e44b18f4c2d356e52f02ccb8cd02f3 \
+    --hash=sha256:d2bd5a40d403a69450469cb93716facb6d729a9d65f4ff2cfa985a2170336b7f \
+    --hash=sha256:e3b8c6961ed400d3c3788f9c43dd2b5d413ee1c71756801a2ba2a27b11ff5e3c \
+    --hash=sha256:eb7f5669f1d076b3d468f57653bf1072ab7641424f6499c9cb1370f0d46b0d56 \
+    --hash=sha256:f8512a3ab00919f3a0352a02478b342bf33f6e71909a07e68a30a87b16c96471 \
+    --hash=sha256:f873cd573201e6302e3292b061a4de6bfd3305050ddae4b33ae949270f592923
+    # via langsmith
