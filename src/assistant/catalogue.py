@@ -9,6 +9,7 @@ COLONNES_NUTRIMENTS = {
     "lipides": "fat",
     "satures": "saturated_fat",
     "sucres": "sugars",
+    "glucides": "carbohydrates",
     "sel": "salt",
     "fibres": "fiber",
     "proteines": "proteins",
@@ -32,7 +33,7 @@ def charger_catalogue(dossier="data/extracts") -> pd.DataFrame:
         dossier = RACINE / dossier
     produits = pd.read_parquet(
         dossier / "products.parquet",
-        columns=["code", "name", "brand_name", "nutriscore_grade", "completeness"],
+        columns=["code", "name", "brand_name", "nutriscore_grade", "nutriscore_score", "completeness", "food_groups_tags"],
     )
     nutriments = pd.read_parquet(
         dossier / "nutrients.parquet",
