@@ -3,14 +3,19 @@ name = "nutriscope"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "chromadb==1.5.9",
     "duckdb==1.5.5",
     "fastapi==0.165.0",
     "matplotlib==3.11.1",
     "numpy==2.5.1",
+    "openai==3.55.1",
     "pandas==3.0.5",
     "psutil==7.2.2; sys_platform == 'win32'",
+    "psycopg2-binary==2.9.13",
     "pyarrow==25.0.0",
+    "scikit-learn==1.9.1",
     "scipy==1.18.1",
+    "seaborn==0.13.2",
     "sqlalchemy==2.0.52",
     "uvicorn==0.55.0",
 ]
@@ -21,6 +26,7 @@ dev = [
     "ruff==0.17.6",
     "pre-commit==4.7.0",
     "mypy>=2.4.1",
+    "pytest-cov==7.1.0",
     "httpx==0.28.1",
 ]
 notebooks = [

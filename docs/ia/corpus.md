@@ -17,3 +17,11 @@ Les licences ont été lues sur les pages de mentions légales de chaque site le
 - `nutriscore_viepublique` : le site répond par un défi JavaScript que `urllib` ne passe pas. Le script le signale et laisse le fichier tel quel ; le texte de l'article a été copié depuis le navigateur dans `data/corpus/documents/nutriscore_viepublique.txt`.
 - `pnns_adultes` : la page indiquée n'est qu'un sommaire. Le script télécharge aussi ses 17 sous-pages (une par repère) dans le même fichier. mangerbouger.fr affichait un bandeau de maintenance le 2026-11-17, le texte des pages était pourtant disponible.
 - Les fichiers de `pnns_adultes` et `nutriscore_santefr` sont téléchargés pour consultation locale, mais ne doivent pas être découpés ni vectorisés tant que la licence n'est pas confirmée.
+
+## Rejouer le corpus et l'index sur un poste neuf
+
+`data/` n'est pas versionné (8,2 Go, licences, index local au poste) : un clone neuf ne contient pas le corpus. Après `pip install -r requirements.txt` et `ollama pull qwen3-embedding:0.6b qwen3:8b` :
+
+    bash outils/reconstruire_rag.sh
+
+Le script régénère `data/corpus/` (fiches + documents), reconstruit l'index Chroma (`data/index/`), fait passer les tests RAG et rejoue la mesure dans `resultats/retrieval_complet.csv`. Prérequis : `data/extracts/products.parquet` (TP 9-12) présent, sinon le script s'arrête avec la procédure à suivre.
