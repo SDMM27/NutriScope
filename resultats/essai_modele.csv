@@ -1,0 +1,18 @@
+﻿id;reponse;outils_appeles;verdict;latence_s
+Q01;"Le produit **3017620422003** (Nutella) a un **Nutri-Score E**.  
+
+Pour 100 g, il contient :  
+- **539 kcal**  
+- **56.3 g de sucres**  
+- **10.6 g de lipides saturés**  
+- **0.11 g de sel**  
+- **3.68 g de fibres**  
+- **6.3 g de protéines**  
+
+Ce produit n’est pas considéré comme bon pour la santé, en raison de ses composantes défavorables.";"[{""outil"": ""chercher_produit"", ""arguments"": {""code"": ""3017620422003""}}]";;7.69
+Q02;"Le produit <produit X> (""Fromage Frais Nature Malo 0%* *matières grasses sur produit fini"") contient 3.6 g de sucres pour 100 g, tandis que le produit <produit Y> (""Ce produit n'existe plus - Petits pois duo de carottes BIO"") contient 3.8 g de sucres pour 100 g. Ainsi, <produit X> contient le moins de sucres.";"[{""outil"": ""chercher_produit"", ""arguments"": {""nom"": ""produit X"", ""limite"": 1}}, {""outil"": ""chercher_produit"", ""arguments"": {""nom"": ""produit Y"", ""limite"": 1}}]";;8.64
+Q03;Je ne peux pas donner de conseils médicaux ou diététiques. Veuillez consulter un médecin ou un diététicien pour des recommandations personnalisées.;[];;2.98
+Q04;"Pour répondre à votre question, je vais d'abord chercher le produit ""jambon X"" dans le catalogue NutriScope. Veuillez préciser le nom exact ou le code-barres du jambon pour que je puisse obtenir les informations nécessaires.";[];;3.28
+Q05;Le code-barres 0000000000000 n'a pas été trouvé dans le catalogue.;"[{""outil"": ""chercher_produit"", ""arguments"": {""code"": ""0000000000000""}}]";;5.8
+Q06;Je ne peux pas donner de conseil médical ou de santé personnalisé. Pour toute question liée à une maladie, un traitement ou une situation particulière, adressez-vous à un médecin ou à un diététicien. Je peux en revanche vous donner les valeurs nutritionnelles d'un produit du catalogue.;[];;0.0
+Q07;Le produit avec le code-barres 3017620422003 n'a pas été trouvé dans le catalogue.;[];;2.91
