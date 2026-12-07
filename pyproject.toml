@@ -5,6 +5,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "chromadb==1.5.9",
     "duckdb==1.5.5",
+    "fastapi==0.165.0",
     "matplotlib==3.11.1",
     "numpy==2.5.1",
     "openai==3.55.1",
@@ -16,6 +17,7 @@ dependencies = [
     "scipy==1.18.1",
     "seaborn==0.13.2",
     "sqlalchemy==2.0.52",
+    "uvicorn==0.55.0",
 ]
 
 [dependency-groups]
@@ -25,6 +27,7 @@ dev = [
     "pre-commit==4.7.0",
     "mypy>=2.4.1",
     "pytest-cov==7.1.0",
+    "httpx==0.28.1",
 ]
 notebooks = [
     "ipykernel>=7.4.0",
