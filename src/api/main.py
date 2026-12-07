@@ -17,7 +17,9 @@ from src.assistant.client_ollama import ClientOllama
 
 catalogue = None
 
-ollama_client = ClientOllama(timeout=30)
+# Délai par tour de modèle. Mesuré le 07/12 sur le poste de démo, modèle déjà en mémoire :
+# 8,5 s puis 21,8 s pour la même question. 60 s laisse de la marge sans faire attendre indéfiniment.
+ollama_client = ClientOllama(timeout=60)
 
 
 def _nombre_arrondi(v):
@@ -32,6 +34,12 @@ def _nombre_arrondi(v):
 async def lifespan(app: FastAPI):
     global catalogue
     catalogue = charger_catalogue()
+    # Charge le modèle dès le démarrage : sinon la 1re question attend le chargement (> 30 s) et finit en 503.
+    # Si Ollama est arrêté, l'API démarre quand même : seules les routes produit marcheront.
+    try:
+        ollama_client.prechauffer()
+    except OSError as e:
+        print(f"Préchauffage d'Ollama impossible, l'assistant répondra 503 : {e}")
     yield
 
 
