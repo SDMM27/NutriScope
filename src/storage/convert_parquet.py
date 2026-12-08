@@ -40,6 +40,7 @@ SCHEMA = {
     "carbohydrates_100g": ("FLOAT", "g/100 g, 0-100"),
     "sugars_100g": ("FLOAT", "g/100 g, 0-100"),
     "fiber_100g": ("FLOAT", "g/100 g, 0-100"),
+    "fruits-vegetables-legumes_100g": ("FLOAT", "% selon la déclaration Open Food Facts"),
     "proteins_100g": ("FLOAT", "g/100 g, 0-100"),
     "salt_100g": ("FLOAT", "g/100 g, 0-100"),
     "sodium_100g": ("FLOAT", "g/100 g, 0-40"),

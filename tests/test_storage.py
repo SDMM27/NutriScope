@@ -12,8 +12,8 @@ import pytest
 
 from src.storage.commun import EXPORTS, NUTRIMENTS_CLES, RACINE, SQL_CONTROLES
 from src.storage.convert_parquet import SCHEMA, convertir
-from src.storage.preparer_csv import ecrire_csv_nettoye
 from src.storage.export_features import chemin_schema, exporter
+from src.storage.preparer_csv import ecrire_csv_nettoye
 from src.storage.run_queries import executer, lire_requetes
 
 ECHANTILLON = RACINE / "data/echantillon_france.csv"
@@ -132,7 +132,7 @@ def test_export_date_decrit_et_cible_complete(jeu, tmp_path):
     finally:
         con.close()
     assert [c["nom"] for c in schema["colonnes"]] == colonnes
-    assert colonnes[:2] == ["code", "rayon"] and colonnes[-2:] == ["nutriscore_grade", "split"]
+    assert colonnes[:3] == ["code", "product_name", "rayon"] and colonnes[-2:] == ["nutriscore_grade", "split"]
     assert set(NUTRIMENTS_CLES) <= set(colonnes)
     assert manquants == 0 and grades == 0
     assert schema["lignes"] == sum(schema["repartition_cible"].values()) > 0
@@ -203,7 +203,7 @@ def test_schema_decrit_le_split_ecrit(jeu, tmp_path):
 def test_exports_hors_git():
     # l'export est régénérable (commande + graine versionnées) : le fichier lui-même ne doit jamais être suivi
     fichier = EXPORTS / "features_nutriscore_20251014.parquet"
-    ignore = subprocess.run(["git", "check-ignore", "-q", str(fichier)], cwd=RACINE)
+    ignore = subprocess.run(["git", "check-ignore", "-q", str(fichier)], cwd=RACINE, check=False)
     assert EXPORTS == RACINE / "data" / "exports"
     assert ignore.returncode == 0
 

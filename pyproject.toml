@@ -32,6 +32,9 @@ dev = [
 notebooks = [
     "ipykernel>=7.4.0",
     "jupyterlab>=4.6.6",
+    "lightgbm>=4.7,<4.8",
+    "scikit-learn>=1.9.1",
+    "xgboost>=3.4,<3.5",
 ]
 
 [tool.pytest.ini_options]
