@@ -517,3 +517,13 @@ Les hooks pytest sont configurés, mais leur exécution lors de cette mise à jo
 ## 26 novembre 2026 — Classification du Nutri-Score (TP14)
 
 Sur l’échantillon Open Food Facts et le split figé du TP13, la forêt aléatoire pondérée atteint un F1 macro de 0,85860 en validation croisée et de 0,85775 sur le test. L’expérience de fuite confirme que le score numérique doit être exclu des entrées. Les erreurs de test documentent des hypothèses liées à la qualité des fiches, au référentiel et au périmètre des produits.
+
+## 8 décembre 2026 — Intégration de l'API TP 23
+
+La branche combine maintenant les routes fiche produit et assistant déjà présentes avec la prédiction du Nutri-Score du TP 14. La fiche est lue depuis le modèle relationnel PostgreSQL, et la jointure vers les catégories conserve une liste vide lorsqu'aucune catégorie n'existe. Les valeurs nutritionnelles absentes restent `None`.
+
+L'API démarre sans les Parquets ou l'artefact du modèle et renvoie `503` uniquement sur les routes qui en dépendent. Les tests existants de fiche produit ont été adaptés pour isoler l'accès SQL; les tests de score et de prétraitement restent mockés.
+
+La compilation syntaxique des fichiers modifiés a été vérifiée sur une copie de travail.
+
+Validation — La suite complète passe : 149 tests en 8,97 s. Les contrôles Ruff et formatage ciblés sur les fichiers TP23 passent, et git diff --check ne signale rien. Le smoke test FastAPI confirme /docs en 200; /score et /assistant renvoient 503 lorsque leurs ressources manquent. La lecture réelle depuis PostgreSQL et les réponses avec le modèle/Ollama restent à valider. Le lint global signale aussi des constats hors périmètre TP23.

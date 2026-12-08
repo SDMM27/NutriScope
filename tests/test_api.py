@@ -10,44 +10,71 @@ PRODUIT_A_TROUS = "0001146901886"
 
 @pytest.fixture
 def client(monkeypatch):
-    # Faux catalogue de 2 produits, avec les mêmes colonnes que celles lues par la route.
-    faux_catalogue = pd.DataFrame([
-        {
-            "code": NUTELLA,
-            "name": "Nutella",
-            "brand_name": "Ferrero",
-            "nutriscore_grade": "e",
-            "nutriscore_score": 26,
-            "completeness": 0.9,
-            "food_groups_tags": ["en:sugary-snacks", "en:sweets"],
-            "energy_kcal": 539,
-            "proteins": 6.3,
-            "carbohydrates": 57.5,
-            "sugars": 56.3,
-            "fat": 30.9,
-            "saturated_fat": 10.6,
-            "fiber": 2.8,
-            "salt": 0.107,
-        },
-        {
-            "code": PRODUIT_A_TROUS,
-            "name": None,
-            "brand_name": None,
-            "nutriscore_grade": None,
-            "nutriscore_score": None,
-            "completeness": 0.1,
-            "food_groups_tags": None,
-            "energy_kcal": None,
-            "proteins": None,
-            "carbohydrates": None,
-            "sugars": None,
-            "fat": None,
-            "saturated_fat": None,
-            "fiber": None,
-            "salt": None,
-        },
-    ])
+    # Catalogue factice de deux produits pour la fiche et assistant.
+    faux_catalogue = pd.DataFrame(
+        [
+            {
+                "code": NUTELLA,
+                "name": "Nutella",
+                "brand_name": "Ferrero",
+                "nutriscore_grade": "e",
+                "nutriscore_score": 26,
+                "completeness": 0.9,
+                "food_groups_tags": ["en:sugary-snacks", "en:sweets"],
+                "energy_kcal": 539,
+                "proteins": 6.3,
+                "carbohydrates": 57.5,
+                "sugars": 56.3,
+                "fat": 30.9,
+                "saturated_fat": 10.6,
+                "fiber": 2.8,
+                "salt": 0.107,
+            },
+            {
+                "code": PRODUIT_A_TROUS,
+                "name": None,
+                "brand_name": None,
+                "nutriscore_grade": None,
+                "nutriscore_score": None,
+                "completeness": 0.1,
+                "food_groups_tags": None,
+                "energy_kcal": None,
+                "proteins": None,
+                "carbohydrates": None,
+                "sugars": None,
+                "fat": None,
+                "saturated_fat": None,
+                "fiber": None,
+                "salt": None,
+            },
+        ]
+    )
     monkeypatch.setattr(main, "catalogue", faux_catalogue)
+
+    def lire_fiche(code):
+        lignes = faux_catalogue[faux_catalogue["code"] == code]
+        if lignes.empty:
+            return None
+        ligne = lignes.iloc[0]
+        return {
+            "code": ligne["code"],
+            "name": ligne["name"],
+            "brand": ligne["brand_name"],
+            "nutriscore_grade": ligne["nutriscore_grade"],
+            "nutriscore_score": ligne["nutriscore_score"],
+            "completeness": ligne["completeness"],
+            "categories": ligne["food_groups_tags"],
+            "energy_kcal": ligne["energy_kcal"],
+            "proteins": ligne["proteins"],
+            "carbohydrates": ligne["carbohydrates"],
+            "sugars": ligne["sugars"],
+            "fat": ligne["fat"],
+            "saturated_fat": ligne["saturated_fat"],
+            "fiber": ligne["fiber"],
+            "salt": ligne["salt"],
+        }
+
+    monkeypatch.setattr(main, "lire_fiche_produit_par_code", lire_fiche)
     return TestClient(main.app)
 
 
