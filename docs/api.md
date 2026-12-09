@@ -1,103 +1,146 @@
-# API NutriScope — TP 23
+# API NutriScope (TP 23)
 
-L'API FastAPI expose les fiches produits, la prédiction du Nutri-Score, les substituts et l'assistant. La documentation interactive est disponible sur `http://127.0.0.1:8000/docs`.
+L'API expose les briques du projet en HTTP/JSON : fiche produit, Nutri-Score prédit, substituts plus sains et assistant.
+La documentation interactive générée par FastAPI (Swagger) fait foi : `http://127.0.0.1:8000/docs`.
 
-## Démarrage
+![Documentation Swagger de l'API](images/swagger.png)
 
-Depuis la racine du dépôt :
-
-```powershell
-uv run --locked uvicorn src.api.main:app --reload --reload-dir src
-```
-
-Prérequis selon la route :
-
-- **Fiche et score** : PostgreSQL démarré, schéma et données chargés, extension DuckDB `postgres` disponible (`INSTALL postgres` une première fois, puis `LOAD postgres`). Configuration par `NUTRISCOPE_DB_HOST`, `NUTRISCOPE_DB_PORT`, `NUTRISCOPE_DB_NAME`, `NUTRISCOPE_DB_USER` et `NUTRISCOPE_DB_PASSWORD`.
-- **Score** : artefact `models/model.joblib` produit par le TP 14. L'artefact doit contenir le pipeline scikit-learn attendu par `src/ml/nutriscore.py`.
-- **Assistant** : cinq extractions Parquet présentes dans `data/extracts/` et Ollama disponible avec le modèle `qwen3:8b` (voir [ADR 0001](adr/0001-modele-et-mode-d-acces.md)).
-
-L'API peut démarrer lorsque les Parquets ou le modèle sont absents. Seules les routes qui en dépendent répondent alors `503`; la fiche produit reste indépendante du catalogue Parquet.
-
-## Routes
-
-| Route | Fonction | État |
+| Route | Rôle | Responsable |
 |---|---|---|
-| `GET /produits/{code}` | Fiche relationnelle du produit | Active |
-| `GET /produits/{code}/score` | Prédiction du modèle TP 14 et grade enregistré | Active si l'artefact est présent |
-| `GET /produits/{code}/substituts` | Recherche de meilleures alternatives | `501`, en attente du TP 16 |
-| `POST /assistant` | Réponse sur les produits avec sources consultées | Active si le catalogue et Ollama sont disponibles |
+| `GET /produits/{code}` | fiche produit issue du catalogue | Sacha |
+| `GET /produits/{code}/score` | Nutri-Score prédit par le modèle du TP 14 | Clément |
+| `GET /produits/{code}/substituts` | produits plus sains de la même famille (TP 16) | Clément |
+| `POST /assistant` | question en langage naturel à l'assistant du TP 18 | Sacha |
 
-Un code-barres doit contenir de 8 à 14 chiffres. Une question d'assistant doit faire entre 1 et 500 caractères.
+## Lancer l'API
 
-## Fiche produit — `GET /produits/{code}`
+Depuis la racine du projet. La commande dépend du terminal :
 
-La route lit `products`, `brands`, `nutrients`, `products_categories` et `categories` dans PostgreSQL. Les catégories sont renvoyées dans l'ordre alphabétique. Les nutriments et les champs inconnus restent `null`; ils ne sont jamais remplacés par zéro. Les nombres sont arrondis à deux décimales.
-
-| Statut | Cas |
+| Terminal | Commande |
 |---|---|
-| `200` | Produit trouvé |
-| `404` | Code-barres absent de `products` |
-| `422` | Code invalide |
+| Windows (`cmd` ou PowerShell) | `.venv\Scripts\python -m uvicorn src.api.main:app --reload --reload-dir src` |
+| WSL (bash) | `.venv/Scripts/python.exe -m uvicorn src.api.main:app` |
 
-Exemple de réponse :
+Attendre `Application startup complete.` : le catalogue (1,25 million de produits) est chargé une seule fois au démarrage, en 6 s environ.
+`POST /assistant` demande en plus qu'Ollama tourne avec le modèle `qwen3:8b` (voir [ADR 0001](adr/0001-modele-et-mode-d-acces.md)).
+
+> Depuis un terminal WSL, `--reload` ne fonctionne pas : uvicorn redémarre le serveur avec un Ctrl+C Windows, qui n'arrive pas jusqu'au processus. L'ancien serveur reste alors actif sur le port 8000. Pour arrêter le serveur depuis WSL : `wmic.exe process where "CommandLine like '%uvicorn%'" call terminate`.
+
+## Codes de retour communs
+
+| Code | Signification |
+|---|---|
+| 200 | succès |
+| 404 | produit inconnu du catalogue |
+| 422 | requête invalide : code-barres qui n'est pas fait de 8 à 14 chiffres, question vide ou trop longue (plus de 500 caractères) |
+| 501 | fonctionnalité pas encore disponible |
+| 503 | assistant indisponible (Ollama arrêté, trop lent ou en erreur) |
+
+## `GET /produits/{code}`
+
+Renvoie la fiche d'un produit à partir de son code-barres.
+
+**Exemple** : `GET /produits/3017620422003`
 
 ```json
 {
   "code": "3017620422003",
   "name": "Nutella",
-  "brand": "Ferrero",
+  "brand": "xx:nutella",
   "nutriscore_grade": "e",
-  "nutriscore_score": 26,
-  "completeness": 0.9,
+  "nutriscore_score": 30,
+  "completeness": 0.79,
   "categories": ["en:sugary-snacks", "en:sweets"],
   "nutrients": {
-    "energy_kcal": 539.0,
-    "proteins": 6.3,
-    "carbohydrates": 57.5,
-    "sugars": 56.3,
-    "fat": 30.9,
-    "saturated_fat": 10.6,
-    "fiber": 2.8,
-    "salt": 0.11
+    "energy_kcal": 539.0, "proteins": 6.3, "carbohydrates": 57.5, "sugars": 56.3,
+    "fat": 30.9, "saturated_fat": 10.6, "fiber": 3.68, "salt": 0.11
   }
 }
 ```
 
-## Prédiction — `GET /produits/{code}/score`
+| Cas | Code | Réponse |
+|---|---|---|
+| produit connu | 200 | la fiche ci-dessus |
+| produit inconnu (`00000000`) | 404 | `{"detail": "Produit 00000000 inconnu"}` |
+| code invalide (`abc`) | 422 | détail de l'erreur de validation |
 
-La réponse conserve séparément `predicted_grade` (sortie du modèle) et `nutriscore_grade` (valeur enregistrée dans la base). La confiance est la probabilité renvoyée par le pipeline pour la classe prédite.
+**Règles de construction de la fiche**
 
-La table PostgreSQL ne fournit pas toutes les variables du TP 14. `preparer_entree_produit()` conserve les valeurs manquantes et laisse le pipeline appliquer son prétraitement; les valeurs absentes ne sont pas assimilées à zéro. La prédiction doit donc être interprétée avec cette limite en tête.
+- Les nutriments sont donnés pour 100 g, arrondis à 2 décimales.
+- Une valeur absente du catalogue vaut `null`, jamais `0` : `0 g de sucre` serait une affirmation fausse.
+- `categories` contient les groupes d'aliments (`food_groups_tags`, classification PNNS), ou `[]` si le produit n'en a pas.
 
-| Statut | Cas |
-|---|---|
-| `200` | Produit et données nutritionnelles disponibles, modèle chargé |
-| `404` | Produit inconnu ou sans aucun nutriment exploitable |
-| `422` | Code invalide |
-| `503` | Artefact `models/model.joblib` absent |
+**Source des données et choix**
 
-## Assistant — `POST /assistant`
+La route lit le catalogue parquet (`data/extracts/`), chargé en mémoire au démarrage par `charger_catalogue()` : c'est la même fonction que celle de l'assistant.
+Nous l'avons préféré à PostgreSQL pour trois raisons :
+- pas de serveur de base de données à faire tourner ;
+- une recherche en mémoire est rapide (15 ms en médiane, voir Latence) ;
+- l'API reste en lecture seule.
 
-Exemple de requête : `{"question": "Le Nutella est-il riche en sucre ?"}`. La réponse contient `answer`, les fiches consultées dans `sources` et le nom du modèle dans `model`.
+Contreparties : 6 s de démarrage, la mémoire occupée par le catalogue, et un redémarrage nécessaire pour prendre en compte de nouvelles données.
 
-| Statut | Cas |
-|---|---|
-| `200` | Réponse produite |
-| `422` | Question vide ou trop longue |
-| `503` | Catalogue Parquet absent, Ollama inaccessible, erreur ou délai dépassé |
+**Limite connue** : `brand` contient le tag Open Food Facts de la marque (`xx:nutella`), pas un nom lisible (« Ferrero »). Cela vient de la colonne `brand_name` produite par l'ETL.
 
-Les sources donnent les codes des fiches utilisées, afin de vérifier les faits produits. L'assistant n'utilise pas l'historique entre deux requêtes HTTP.
+## `POST /assistant`
 
-## Mesures et validation
+Pose une question en langage naturel sur les produits. L'assistant interroge le catalogue avec l'outil `chercher_produit` avant de répondre, et indique les fiches utilisées.
 
-Les mesures consignées précédemment dans ce document ont été réalisées avec l'ancienne implémentation de `GET /produits/{code}` qui lisait le catalogue en mémoire. Elles ne décrivent pas la route actuelle, désormais alimentée par PostgreSQL; elles doivent être refaites. Aucune latence n'est publiée ici pour `/score`.
+**Exemple** : `POST /assistant` avec `{"question": "Le Nutella est-il riche en sucre ?"}`
 
-La capture `images/swagger.png` doit également être renouvelée après le lancement de cette version pour refléter les contrats et statuts présents.
-
-Après disponibilité des services et artefacts, lancer les vérifications du dépôt :
-
-```powershell
-uv run --locked ruff check
-uv run --locked ruff format --check
-uv run --locked pytest -q
+```json
+{
+  "answer": "Le Nutella est très riche en sucre : **56,3 g de sucre pour 100 g**. […]",
+  "sources": ["fiche produit 80177173", "fiche produit 3017620420047", "fiche produit 3017620425035"],
+  "model": "qwen3:8b"
+}
 ```
+
+| Cas | Code | Réponse |
+|---|---|---|
+| réponse obtenue | 200 | `answer`, `sources`, `model` |
+| question vide ou de plus de 500 caractères | 422 | détail de l'erreur de validation |
+| Ollama arrêté, trop lent ou en erreur | 503 | `{"detail": "Assistant indisponible : réessayez plus tard."}` |
+
+**Comportement**
+
+- `sources` liste les fiches renvoyées par l'outil `chercher_produit` pendant la conversation : on peut les relire avec `GET /produits/{code}` pour vérifier les chiffres de la réponse. La liste est vide si l'assistant n'a pas consulté le catalogue (question hors périmètre, par exemple).
+- Chaque appel au modèle est limité à **30 s**. Au-delà, l'API répond 503 au lieu de laisser l'utilisateur attendre sans fin. L'assistant peut appeler le modèle jusqu'à 4 fois par question.
+- L'API ne garde pas d'historique : chaque question est traitée seule.
+
+**Limites connues**
+
+- Une recherche par nom (« Nutella ») peut renvoyer plusieurs produits du catalogue, différents de celui qu'affiche `GET /produits/3017620422003`. La réponse peut donc citer des valeurs d'une autre fiche Nutella : les `sources` permettent de le voir.
+- Le modèle peut commenter une valeur absente. Dans l'exemple ci-dessus, il écrit « pauvre en fibres (valeur absente du catalogue) » : c'est une affirmation qui n'est pas appuyée par les données.
+
+## Latence
+
+Mesurée avec `outils/mesurer_latence_api.py` (WSL : `.venv/Scripts/python.exe -m outils.mesurer_latence_api`) : de vraies requêtes HTTP vers le serveur local, avec le vrai Ollama.
+
+| Route | n | médiane (ms) | p95 (ms) | max (ms) |
+|---|---|---|---|---|
+| `GET /produits/{code}` | 50 | 15 | 21 | 71 |
+| `POST /assistant` | 5 | 7 638 | 19 513 | 22 453 |
+| `GET /produits/{code}/score` | — | — | — | — |
+| `GET /produits/{code}/substituts` | — | — | — | — |
+
+Mesure du 02/12/2026, sur un poste Windows sans GPU. Le premier appel à l'assistant, non compté dans le tableau, a pris 14,8 s : c'est le temps qu'Ollama met à charger le modèle en mémoire.
+
+**Méthode**
+
+- On retient la **médiane**, que quelques requêtes anormalement lentes ne déforment pas, et le **p95** pour voir les cas les plus lents. La moyenne mélange les deux.
+- Avec 5 questions, le p95 de l'assistant est presque égal au max : ce n'est qu'une indication. Le max mesuré (22,5 s) n'est pas une garantie : le vrai plafond est fixé par le timeout.
+
+**Ce qui posera problème en production : l'assistant**
+
+L'assistant est environ 500 fois plus lent que la fiche produit, et son cas le plus lent approche le timeout de 30 s. Options :
+
+| Problème | Options |
+|---|---|
+| 7,6 s en médiane | afficher la réponse au fil de l'eau (streaming) ; modèle plus petit (`qwen3:4b`) ; GPU ; modèle hébergé (OpenRouter : environ 2 s dans l'ADR 0001, mais les questions partent chez un tiers) |
+| cas lents proches du timeout | mesurer sur davantage de questions, puis ajuster le timeout ou réduire le nombre maximal d'appels au modèle |
+| premier appel à 14,8 s | appel de chauffe au démarrage de l'API |
+
+Côté application (TP 24) : afficher un indicateur de chargement pendant l'appel à l'assistant, et un message clair en cas de 503.
+
+`GET /produits/{code}` ne pose pas de problème. Si le catalogue grossissait, on pourrait indexer le DataFrame par code pour éviter de parcourir toutes les lignes à chaque requête.

@@ -25,7 +25,9 @@ def modele(monkeypatch):
 
 
 @pytest.fixture
-def client(modele):
+def client(modele, monkeypatch):
+    monkeypatch.setattr(main, "charger_catalogue", lambda: None)
+    monkeypatch.setattr(main.ollama_client, "prechauffer", lambda: None)
     with TestClient(main.app) as client_api:
         yield client_api
 
@@ -67,7 +69,7 @@ def test_score_conserve_le_code_et_distingue_les_grades(client, monkeypatch, mod
             "nutriscore_grade": grade_enregistre,
         }
 
-    assert chargements == [main.ROOT / "models" / "model.joblib"]
+    assert chargements == [main.MODELE_NUTRISCORE]
 
 
 @pytest.mark.parametrize(
@@ -98,3 +100,19 @@ def test_score_documente_les_statuts_http(client):
     operation = client.get("/openapi.json").json()["paths"]["/produits/{code}/score"]["get"]
 
     assert set(operation["responses"]) == {"200", "404", "422", "503"}
+
+
+def test_score_renvoie_503_sans_modele(monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "MODELE_NUTRISCORE", tmp_path / "model.joblib")
+    monkeypatch.setattr(main, "charger_catalogue", lambda: None)
+    monkeypatch.setattr(main.ollama_client, "prechauffer", lambda: None)
+
+    def lire(code):
+        pytest.fail("La base ne doit pas être appelée sans modèle")
+
+    monkeypatch.setattr(main, "lire_produit_par_code", lire)
+    with TestClient(main.app) as client_api:
+        reponse = client_api.get(f"/produits/{CODE_TEST}/score")
+
+    assert reponse.status_code == 503
+    assert reponse.json() == {"detail": "Modèle de prédiction du Nutri-Score indisponible"}

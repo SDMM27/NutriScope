@@ -1,105 +1,99 @@
-"""API FastAPI NutriScope : fiches, prédiction du Nutri-Score et assistant."""
+"""API NutriScope (TP 23).
 
-import math
+Routes branchées : GET /produits/{code}, GET /produits/{code}/score et POST /assistant.
+Encore en 501 : GET /produits/{code}/substituts.
+
+Lancer : uvicorn src.api.main:app --reload   puis ouvrir http://127.0.0.1:8000/docs
+"""
+
 from contextlib import asynccontextmanager
-from decimal import Decimal
 from pathlib import Path as FilePath
 
 from fastapi import FastAPI, HTTPException, Path, Query, Request
 
-from src.api.schemas import AssistantAnswer, AssistantQuestion, Nutrients, Product, Score, Substitutes
+from src.api.schemas import AssistantAnswer, AssistantQuestion, Product, Score, Substitutes
 from src.assistant.assistant import repondre
-from src.assistant.catalogue import charger_catalogue
+from src.assistant.catalogue import _valeur, charger_catalogue
 from src.assistant.client_ollama import ClientOllama
-from src.database.connection import lire_fiche_produit_par_code, lire_produit_par_code
+from src.database.connection import lire_produit_par_code
 from src.ml.nutriscore import charger_modele, predire_nutriscore
 from src.ml.pretraitement import COLONNES_BDD_VERS_MODELE
 
-ROOT = FilePath(__file__).resolve().parents[2]
-MODELE_NUTRISCORE = ROOT / "models" / "model.joblib"
+MODELE_NUTRISCORE = FilePath(__file__).resolve().parents[2] / "models" / "model.joblib"
 
-# Valeurs de repli utiles aux tests unitaires lancés sans le lifespan FastAPI.
 catalogue = None
+
+# Délai par tour de modèle. Mesuré le 07/12 sur le poste de démo, modèle déjà en mémoire :
+# 8,5 s puis 21,8 s pour la même question. 60 s laisse de la marge sans faire attendre indéfiniment.
 ollama_client = ClientOllama(timeout=60)
+
+
+def _nombre_arrondi(v):
+    """Valeur d'une case du catalogue : None si vide, sinon arrondie à 2 décimales."""
+    v = _valeur(v)
+    if v is None:
+        return None
+    return round(float(v), 2)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Charge les ressources disponibles sans bloquer les routes indépendantes."""
+    global catalogue
+    catalogue = charger_catalogue()
+    # Charge le modèle dès le démarrage : sinon la 1re question attend le chargement (> 30 s) et finit en 503.
+    # Si Ollama est arrêté, l'API démarre quand même : seules les routes produit marcheront.
     try:
-        app.state.catalogue = charger_catalogue(ROOT / "data" / "extracts")
-    except FileNotFoundError:
-        app.state.catalogue = None
-
+        ollama_client.prechauffer()
+    except OSError as e:
+        print(f"Préchauffage d'Ollama impossible, l'assistant répondra 503 : {e}")
     try:
         app.state.modele_nutriscore = charger_modele(MODELE_NUTRISCORE)
     except FileNotFoundError:
         app.state.modele_nutriscore = None
-
-    app.state.ollama_client = ollama_client
     yield
 
 
 app = FastAPI(
     lifespan=lifespan,
     title="API NutriScope",
-    description="Fiche produit, Nutri-Score prédit, substituts et assistant.",
+    description="Fiche produit, Nutri-Score prédit, substituts plus sains et assistant.",
     version="0.1.0",
 )
 
+# Un code-barres = 8 à 14 chiffres. Sinon FastAPI renvoie 422 tout seul.
 CODE = Path(pattern=r"^\d{8,14}$", description="Code-barres du produit", examples=["3017620422003"])
+
+# Codes d'erreur communs, affichés dans Swagger.
 ERREUR_404 = {404: {"description": "Produit inconnu"}}
 ERREUR_501 = {501: {"description": "Fonctionnalité pas encore disponible"}}
-ERREUR_503 = {503: {"description": "Ressource nécessaire indisponible"}}
-
-
-_NUMERIQUE_FICHE = (
-    "energy_kcal",
-    "proteins",
-    "carbohydrates",
-    "sugars",
-    "fat",
-    "saturated_fat",
-    "fiber",
-    "salt",
-)
-
-
-def _valeur_ou_none(valeur):
-    """Convertit les marqueurs NaN issus d'un DataFrame en valeur absente."""
-    if valeur is None:
-        return None
-    try:
-        if math.isnan(valeur):
-            return None
-    except (TypeError, ValueError):
-        pass
-    return valeur
-
-
-def _en_float_ou_none(valeur: Decimal | float | None) -> float | None:
-    """Convertit un nombre SQL sans transformer une valeur manquante en zéro."""
-    valeur = _valeur_ou_none(valeur)
-    return None if valeur is None else round(float(valeur), 2)
+ERREUR_503 = {503: {"description": "Assistant indisponible"}}
 
 
 @app.get("/produits/{code}", response_model=Product, responses={**ERREUR_404})
 def lire_produit(code: str = CODE):
-    produit = lire_fiche_produit_par_code(code)
-    if produit is None:
+    produit = catalogue[catalogue["code"] == code]
+    if produit.empty:
         raise HTTPException(status_code=404, detail=f"Produit {code} inconnu")
-
-    nutriments = {nom: _en_float_ou_none(produit.get(nom)) for nom in _NUMERIQUE_FICHE}
-    return Product(
-        code=code,
-        name=_valeur_ou_none(produit.get("name")),
-        brand=_valeur_ou_none(produit.get("brand")),
-        nutriscore_grade=_valeur_ou_none(produit.get("nutriscore_grade")),
-        nutriscore_score=_valeur_ou_none(produit.get("nutriscore_score")),
-        completeness=_en_float_ou_none(produit.get("completeness")),
-        categories=_valeur_ou_none(produit.get("categories")) or [],
-        nutrients=Nutrients(**nutriments),
-    )
+    ligne = produit.iloc[0]
+    return {
+        "code": ligne["code"],
+        "name": _valeur(ligne["name"]),
+        "brand": _valeur(ligne["brand_name"]),
+        "nutriscore_grade": _valeur(ligne["nutriscore_grade"]),
+        "nutriscore_score": _valeur(ligne["nutriscore_score"]),
+        "completeness": _nombre_arrondi(ligne["completeness"]),
+        "categories": ligne["food_groups_tags"] if ligne["food_groups_tags"] is not None else [],
+        "nutrients": {
+            "energy_kcal": _nombre_arrondi(ligne["energy_kcal"]),
+            "proteins": _nombre_arrondi(ligne["proteins"]),
+            "carbohydrates": _nombre_arrondi(ligne["carbohydrates"]),
+            "sugars": _nombre_arrondi(ligne["sugars"]),
+            "fat": _nombre_arrondi(ligne["fat"]),
+            "saturated_fat": _nombre_arrondi(ligne["saturated_fat"]),
+            "fiber": _nombre_arrondi(ligne["fiber"]),
+            "salt": _nombre_arrondi(ligne["salt"]),
+        },
+    }
 
 
 @app.get(
@@ -137,30 +131,18 @@ def lire_substituts(code: str = CODE, limit: int = Query(default=5, ge=1, le=20)
     raise HTTPException(status_code=501, detail="Substituts pas encore disponibles")
 
 
-@app.post(
-    "/assistant",
-    response_model=AssistantAnswer,
-    responses={422: {"description": "Question invalide"}, 503: {"description": "Assistant indisponible"}},
-)
-def demander_assistant(request: Request, question: AssistantQuestion):
-    catalogue_actif = getattr(request.app.state, "catalogue", catalogue)
-    client_actif = getattr(request.app.state, "ollama_client", ollama_client)
-    if catalogue_actif is None:
-        raise HTTPException(status_code=503, detail="Catalogue produit indisponible")
-
+@app.post("/assistant", response_model=AssistantAnswer, responses={**ERREUR_503})
+def demander_assistant(question: AssistantQuestion):
     try:
-        resultat = repondre(question.question, catalogue_actif, client_actif)
-    except (ConnectionError, RuntimeError) as erreur:
-        raise HTTPException(status_code=503, detail="Assistant indisponible : réessayez plus tard.") from erreur
+        resultat = repondre(question.question, catalogue, ollama_client)
+    except (ConnectionError, RuntimeError):
+        # Ollama arrêté, trop lent (timeout) ou en erreur : panne d'un service externe, pas un bug.
+        raise HTTPException(status_code=503, detail="Assistant indisponible : réessayez plus tard.")
 
+    # Sources = fiches produit renvoyées par l'outil chercher_produit pendant la conversation.
     sources = []
     for appel in resultat["appels"]:
-        if appel.get("outil") == "chercher_produit":
-            for produit in appel.get("resultat", {}).get("produits", []):
-                code_produit = produit.get("code")
-                if code_produit is not None:
-                    source = f"fiche produit {code_produit}"
-                    if source not in sources:
-                        sources.append(source)
-
-    return AssistantAnswer(answer=resultat["reponse"], sources=sources, model=client_actif.modele)
+        if appel["outil"] == "chercher_produit":
+            for produit in appel["resultat"].get("produits", []):
+                sources.append(f"fiche produit {produit['code']}")
+    return {"answer": resultat["reponse"], "sources": sources, "model": ollama_client.modele}

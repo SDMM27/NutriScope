@@ -9,7 +9,6 @@ from pydantic import BaseModel, Field
 
 # ---------- GET /produits/{code} ----------
 
-
 class Nutrients(BaseModel):
     """Valeurs pour 100 g. None quand la donnée manque dans la base."""
 
@@ -34,12 +33,11 @@ class Product(BaseModel):
     )
     nutriscore_score: int | None = Field(default=None, examples=[26])
     completeness: float | None = Field(default=None, examples=[0.9])
-    categories: list[str] = Field(default_factory=list, examples=[["en:spreads", "en:sweet-spreads"]])
+    categories: list[str] = Field(default=[], examples=[["en:spreads", "en:sweet-spreads"]])
     nutrients: Nutrients
 
 
 # ---------- GET /produits/{code}/score ----------
-
 
 class Score(BaseModel):
     code: str = Field(examples=["3017620422003"])
@@ -49,7 +47,6 @@ class Score(BaseModel):
 
 
 # ---------- GET /produits/{code}/substituts ----------
-
 
 class Substitute(BaseModel):
     code: str = Field(examples=["3045320094084"])
@@ -66,12 +63,11 @@ class Substitutes(BaseModel):
 
 # ---------- POST /assistant ----------
 
-
 class AssistantQuestion(BaseModel):
     question: str = Field(min_length=1, max_length=500, examples=["Le Nutella est-il riche en sucre ?"])
 
 
 class AssistantAnswer(BaseModel):
     answer: str = Field(examples=["Oui : 56,3 g de sucres pour 100 g."])
-    sources: list[str] = Field(default_factory=list, examples=[["fiche produit 3017620422003"]])
+    sources: list[str] = Field(default=[], examples=[["fiche produit 3017620422003"]])
     model: str = Field(examples=["mistral"])
