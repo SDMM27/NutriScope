@@ -20,7 +20,15 @@ from pathlib import Path
 
 import duckdb
 
-from src.storage.commun import EXPORTS, LICENCE, NUTRIMENTS_CLES, PARQUET_PRODUITS, RACINE, creer_vue_produits, sql_chemin
+from src.storage.commun import (
+    EXPORTS,
+    LICENCE,
+    NUTRIMENTS_CLES,
+    PARQUET_PRODUITS,
+    RACINE,
+    creer_vue_produits,
+    sql_chemin,
+)
 
 CIBLE = "nutriscore_grade"
 IDENTIFIANT = "code"
@@ -44,9 +52,9 @@ PHRASES_FILTRES = [
 ]
 
 SELECTION = """
-    code, rayon,
+    code, product_name, rayon,
     "energy-kcal_100g", fat_100g, "saturated-fat_100g", carbohydrates_100g, sugars_100g, proteins_100g, salt_100g,
-    fiber_100g, additives_n, nova_group,
+    fiber_100g, {fruits_legumes}, additives_n, nova_group,
     CAST(CASE WHEN carbohydrates_100g > 0 THEN sugars_100g / carbohydrates_100g END AS FLOAT) AS ratio_sucres_glucides,
     CAST(CASE WHEN fat_100g > 0 THEN "saturated-fat_100g" / fat_100g END AS FLOAT) AS ratio_satures_lipides,
     CAST(fat_100g * 9 / "energy-kcal_100g" AS FLOAT) AS part_energie_lipides,
@@ -56,7 +64,12 @@ SELECTION = """
 # colonne : (unité, description, politique des manquants pour le TP 14)
 COLONNES = {
     "code": ("", "Code-barres (texte, zéros de tête conservés). Identifiant : jamais une feature.", "aucun manquant"),
-    "rayon": ("", "Food group OFF de niveau 1 (slug), 'unknown' si absent. Catégorielle.", "aucun manquant ('unknown' est une modalité)"),
+    "product_name": ("", "Nom du produit, conservé pour l'audit et jamais utilisé comme feature.", "peut être manquant"),
+    "rayon": (
+        "",
+        "Food group OFF de niveau 1 (slug), 'unknown' si absent. Catégorielle.",
+        "aucun manquant ('unknown' est une modalité)",
+    ),
     "energy-kcal_100g": ("kcal/100 g", "Énergie, > 0 dans cet export.", "aucun manquant (filtre)"),
     "fat_100g": ("g/100 g", "Lipides.", "aucun manquant (filtre)"),
     "saturated-fat_100g": ("g/100 g", "Acides gras saturés, <= lipides.", "aucun manquant (filtre)"),
@@ -64,13 +77,46 @@ COLONNES = {
     "sugars_100g": ("g/100 g", "Sucres, <= glucides.", "aucun manquant (filtre)"),
     "proteins_100g": ("g/100 g", "Protéines.", "aucun manquant (filtre)"),
     "salt_100g": ("g/100 g", "Sel.", "aucun manquant (filtre)"),
-    "fiber_100g": ("g/100 g", "Fibres.", "imputer par la médiane du rayon (calculée sur le train seulement) + indicateur de manquant"),
-    "additives_n": ("nombre", "Nombre d'additifs déclarés.", "imputer par la médiane du rayon (train seulement) + indicateur de manquant"),
-    "nova_group": ("1 à 4", "Degré de transformation NOVA.", "imputer par le mode du rayon (train seulement) + indicateur de manquant"),
-    "ratio_sucres_glucides": ("ratio 0-1", "sucres / glucides ; NULL si glucides = 0.", "mettre 0 (sans glucides, pas de sucres) + indicateur de manquant"),
-    "ratio_satures_lipides": ("ratio 0-1", "saturés / lipides ; NULL si lipides = 0.", "mettre 0 (sans lipides, pas de saturés) + indicateur de manquant"),
-    "part_energie_lipides": ("ratio", "Part de l'énergie venant des lipides : fat * 9 / energy-kcal.", "aucun manquant (énergie > 0)"),
-    "nutriscore_score": ("points, -15 à 40", "Score numérique dont dérive le grade. JAMAIS une feature : fuite de la cible.", "aucun manquant"),
+    "fiber_100g": (
+        "g/100 g",
+        "Fibres.",
+        "imputer par la médiane du rayon (calculée sur le train seulement) + indicateur de manquant",
+    ),
+    "fruits-vegetables-legumes_100g": (
+        "%",
+        "Part de fruits, légumes et légumineuses déclarée par Open Food Facts.",
+        "imputer par la médiane du train + indicateur de manquant",
+    ),
+    "additives_n": (
+        "nombre",
+        "Nombre d'additifs déclarés.",
+        "imputer par la médiane du rayon (train seulement) + indicateur de manquant",
+    ),
+    "nova_group": (
+        "1 à 4",
+        "Degré de transformation NOVA.",
+        "imputer par le mode du rayon (train seulement) + indicateur de manquant",
+    ),
+    "ratio_sucres_glucides": (
+        "ratio 0-1",
+        "sucres / glucides ; NULL si glucides = 0.",
+        "mettre 0 (sans glucides, pas de sucres) + indicateur de manquant",
+    ),
+    "ratio_satures_lipides": (
+        "ratio 0-1",
+        "saturés / lipides ; NULL si lipides = 0.",
+        "mettre 0 (sans lipides, pas de saturés) + indicateur de manquant",
+    ),
+    "part_energie_lipides": (
+        "ratio",
+        "Part de l'énergie venant des lipides : fat * 9 / energy-kcal.",
+        "aucun manquant (énergie > 0)",
+    ),
+    "nutriscore_score": (
+        "points, -15 à 40",
+        "Score numérique dont dérive le grade. JAMAIS une feature : fuite de la cible.",
+        "aucun manquant",
+    ),
     "nutriscore_grade": ("a-e", "Cible : grade Nutri-Score.", "aucun manquant (filtre)"),
     "split": ("train / test", "Jeu figé du TP 13, stratifié sur nutriscore_grade. Jamais une feature.", "aucun manquant"),
 }
@@ -92,7 +138,7 @@ def sha256(chemin: str | Path) -> str:
 
 def commit_git() -> str | None:
     try:
-        sortie = subprocess.run(["git", "rev-parse", "HEAD"], cwd=RACINE, capture_output=True, text=True, timeout=10)
+        sortie = subprocess.run(["git", "rev-parse", "HEAD"], cwd=RACINE, capture_output=True, text=True, timeout=10, check=False)
     except (OSError, subprocess.SubprocessError):
         return None
     return (sortie.stdout.strip() or None) if sortie.returncode == 0 else None
@@ -116,13 +162,17 @@ def exporter(dossier_parquet: str | Path, dossier_sortie: str | Path, date: Date
     connexion = duckdb.connect()
     try:
         creer_vue_produits(connexion, dossier_parquet)
+        colonne_fruits_legumes = '"fruits-vegetables-legumes_100g"'
+        if "fruits-vegetables-legumes_100g" not in connexion.table("produits").columns:
+            colonne_fruits_legumes = f"CAST(NULL AS FLOAT) AS {colonne_fruits_legumes}"
+        selection = SELECTION.format(fruits_legumes=colonne_fruits_legumes)
         connexion.execute("SET threads = 1")  # un seul fil : ordre et octets stables d'une exécution à l'autre
         # Dans chaque grade, les produits sont rangés par md5(code + graine) — un ordre pseudo-aléatoire
         # qui ne dépend que du produit — et les PART_TEST premiers partent en test.
         connexion.execute(f"""
             COPY (
                 WITH retenus AS (
-                    SELECT {SELECTION} FROM produits
+                    SELECT {selection} FROM produits
                     WHERE {" AND ".join(f"({f})" for f in FILTRES_SQL)}
                 ), tirage AS (
                     SELECT *,
