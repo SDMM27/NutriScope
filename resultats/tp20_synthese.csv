@@ -1,0 +1,5 @@
+configuration;hit@k;total;mrr;comparaison_hit;comparaison_mrr
+avant : chroma k=5;17;27;0.7222;4/6;0.9167
+it1 : comparaison k=5;19;27;0.7407;6/6;1.0
+it2 : chroma k=10;17;27;0.7222;4/6;0.9167
+it3 : comparaison k=10;18;27;0.7593;6/6;1.0
