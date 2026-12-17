@@ -20,6 +20,7 @@ def test_preparation_pipeline_nettoie_et_conserve_integrite(tmp_path):
             struct_pack(name := 'carbohydrates', "100g" := 20.0),
             struct_pack(name := 'sugars', "100g" := 150.0),
             struct_pack(name := 'fiber', "100g" := 2.0),
+            struct_pack(name := 'fruits-vegetables-legumes', "100g" := 25.0),
             struct_pack(name := 'proteins', "100g" := 10.0),
             struct_pack(name := 'salt', "100g" := 1.0),
             struct_pack(name := 'sodium', "100g" := 0.4)],
@@ -33,6 +34,7 @@ def test_preparation_pipeline_nettoie_et_conserve_integrite(tmp_path):
             struct_pack(name := 'carbohydrates', "100g" := 20.0),
             struct_pack(name := 'sugars', "100g" := 150.0),
             struct_pack(name := 'fiber', "100g" := 2.0),
+            struct_pack(name := 'fruits-vegetables-legumes', "100g" := 30.0),
             struct_pack(name := 'proteins', "100g" := 10.0),
             struct_pack(name := 'salt', "100g" := 1.0),
             struct_pack(name := 'sodium', "100g" := 0.4)],
@@ -57,6 +59,7 @@ def test_preparation_pipeline_nettoie_et_conserve_integrite(tmp_path):
     assert propre["code"].tolist() == ["0001"]
     assert propre.iloc[0]["name"] == "Produit conservé"
     assert propre.iloc[0]["energy-kcal_100g"] == 210
+    assert propre.iloc[0]["fruits-vegetables-legumes_100g"] == 30
     assert pd.isna(propre.iloc[0]["sugars_100g"])
     assert propre.iloc[0]["food_groups_tags"] == ["en:beverages"]
     assert journal[1].details["doublons_supprimes"] == 1

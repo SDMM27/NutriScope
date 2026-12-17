@@ -76,3 +76,6 @@ Desktop.ini
 data/index*/
 # les rapports générés du TP 9 sont versionnés (docs/data/), pas les données
 !docs/data/
+
+# modèle Nutri-Score (TP 23) : régénéré par notebooks/tp23_validation_api.ipynb
+models/model.joblib

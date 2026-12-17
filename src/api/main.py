@@ -1,19 +1,25 @@
 """API NutriScope (TP 23).
 
-Routes branchées : GET /produits/{code} et POST /assistant.
-Encore en 501 : GET /produits/{code}/score et GET /produits/{code}/substituts.
+Routes branchées : GET /produits/{code}, GET /produits/{code}/score et POST /assistant.
+Encore en 501 : GET /produits/{code}/substituts.
 
 Lancer : uvicorn src.api.main:app --reload   puis ouvrir http://127.0.0.1:8000/docs
 """
 
 from contextlib import asynccontextmanager
+from pathlib import Path as FilePath
 
-from fastapi import FastAPI, HTTPException, Path, Query
+from fastapi import FastAPI, HTTPException, Path, Query, Request
 
 from src.api.schemas import AssistantAnswer, AssistantQuestion, Product, Score, Substitutes
 from src.assistant.assistant import repondre
 from src.assistant.catalogue import _valeur, charger_catalogue
 from src.assistant.client_ollama import ClientOllama
+from src.database.connection import lire_produit_par_code
+from src.ml.nutriscore import charger_modele, predire_nutriscore
+from src.ml.pretraitement import COLONNES_BDD_VERS_MODELE
+
+MODELE_NUTRISCORE = FilePath(__file__).resolve().parents[2] / "models" / "model.joblib"
 
 catalogue = None
 
@@ -40,6 +46,10 @@ async def lifespan(app: FastAPI):
         ollama_client.prechauffer()
     except OSError as e:
         print(f"Préchauffage d'Ollama impossible, l'assistant répondra 503 : {e}")
+    try:
+        app.state.modele_nutriscore = charger_modele(MODELE_NUTRISCORE)
+    except FileNotFoundError:
+        app.state.modele_nutriscore = None
     yield
 
 
@@ -86,9 +96,34 @@ def lire_produit(code: str = CODE):
     }
 
 
-@app.get("/produits/{code}/score", response_model=Score, responses={**ERREUR_404, **ERREUR_501})
-def lire_score(code: str = CODE):
-    raise HTTPException(status_code=501, detail="Score pas encore disponible")
+@app.get(
+    "/produits/{code}/score",
+    response_model=Score,
+    responses={
+        **ERREUR_404,
+        503: {"description": "Artefact du modèle Nutri-Score absent"},
+    },
+)
+def lire_score(request: Request, code: str = CODE):
+    modele = getattr(request.app.state, "modele_nutriscore", None)
+    if modele is None:
+        raise HTTPException(status_code=503, detail="Modèle de prédiction du Nutri-Score indisponible")
+
+    produit = lire_produit_par_code(code)
+    if produit is None:
+        raise HTTPException(status_code=404, detail=f"Produit {code} inconnu")
+
+    nutriments = {colonne: produit[colonne] for colonne in COLONNES_BDD_VERS_MODELE}
+    if all(valeur is None for valeur in nutriments.values()):
+        raise HTTPException(status_code=404, detail=f"Produit {code} sans données nutritionnelles exploitables")
+
+    grade, confiance = predire_nutriscore(modele, nutriments)
+    return Score(
+        code=code,
+        predicted_grade=grade,
+        confidence=confiance,
+        nutriscore_grade=produit["nutriscore_grade"],
+    )
 
 
 @app.get("/produits/{code}/substituts", response_model=Substitutes, responses={**ERREUR_404, **ERREUR_501})
