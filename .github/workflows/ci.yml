@@ -22,7 +22,13 @@ jobs:
       - name: Tests unitaires et d'API
         run: uv run pytest
 
-      # Le Parquet figé est versionné dans tests/fixtures/ ; le script vérifie son SHA-256.
+      # Les données restent hors Git : le Parquet figé est publié dans la release data-v1.
+      # Le script d'entraînement vérifie ensuite son SHA-256.
+      - name: Télécharger le Parquet d'entraînement (release data-v1)
+        run: gh release download data-v1 --pattern nutriscope_ml_sample.parquet --dir data/parquet
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - name: Entraîner le modèle Nutri-Score
         run: uv run python -m src.ml.entrainer
 

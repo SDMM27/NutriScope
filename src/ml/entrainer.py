@@ -3,7 +3,8 @@
 Reprend la logique du notebook `notebooks/tp23_validation_api.ipynb`, sans Jupyter :
     uv run python -m src.ml.entrainer
 
-Entrée : le Parquet figé `tests/fixtures/nutriscope_ml_sample.parquet` (split train/test du TP 14).
+Entrée : le Parquet figé `data/parquet/nutriscope_ml_sample.parquet` (split train/test du TP 14).
+Il reste hors Git : la CI le télécharge depuis la release GitHub `data-v1`.
 Sorties : `models/model.joblib` et `models/metriques.json` (lu par `src/ml/controle_qualite.py`).
 """
 
@@ -23,7 +24,7 @@ from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardSc
 from src.ml.pretraitement import CATEGORICAL_FEATURES, FEATURES, NUMERIC_FEATURES, ajouter_ecart_energie
 
 RACINE = Path(__file__).resolve().parents[2]
-PARQUET = RACINE / "tests/fixtures/nutriscope_ml_sample.parquet"
+PARQUET = RACINE / "data/parquet/nutriscope_ml_sample.parquet"
 # Empreinte de la version identifiée du Parquet : si le fichier change, l'entraînement s'arrête.
 EMPREINTE_PARQUET = "342bce6908795ee77ee373047d4e2fa20d83f7181ab8ea119e5e37093d11640d"
 MODELE = RACINE / "models/model.joblib"
