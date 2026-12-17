@@ -517,3 +517,9 @@ Les hooks pytest sont configurés, mais leur exécution lors de cette mise à jo
 ## 26 novembre 2026 — Classification du Nutri-Score (TP14)
 
 Sur l’échantillon Open Food Facts et le split figé du TP13, la forêt aléatoire pondérée atteint un F1 macro de 0,85860 en validation croisée et de 0,85775 sur le test. L’expérience de fuite confirme que le score numérique doit être exclu des entrées. Les erreurs de test documentent des hypothèses liées à la qualité des fiches, au référentiel et au périmètre des produits.
+
+## 9 décembre 2026 — TP16, segmentation et substitution
+
+- Fait : six profils nommés sur l’échantillon Open Food Facts (ODbL), moteur de substitution et quatre tests réussis, revue assistée de 60 suggestions sur 20 produits.
+- Décidé : retenir six groupes pour la lecture du catalogue et un seuil de distance de 3,698. Prioriser l’examen des sous-catégories trop larges après 22 suggestions notées 0.
+- À confirmer : comparer les annotations fondées sur les intitulés avec la revue indépendante du binôme et vérifier les produits ambigus.
