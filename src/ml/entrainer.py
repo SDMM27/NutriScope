@@ -50,7 +50,7 @@ def creer_modele() -> Pipeline:
     return Pipeline([
         ("variables_derivees", FunctionTransformer(ajouter_ecart_energie)),
         ("preprocessor", prepare),
-        ("model", RandomForestClassifier(n_estimators=100, random_state=42, class_weight="balanced", n_jobs=-1)),
+        ("model", RandomForestClassifier(n_estimators=100, max_depth=3, random_state=42, class_weight="balanced", n_jobs=-1)),
     ])
 
 
