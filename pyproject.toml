@@ -17,10 +17,12 @@ dependencies = [
     "psycopg2-binary==2.9.13",
     "pyarrow==25.0.0",
     "python-dotenv==1.2.4",
+    "requests==2.34.2",
     "scikit-learn==1.9.1",
     "scipy==1.18.1",
     "seaborn==0.13.2",
     "sqlalchemy==2.0.52",
+    "streamlit==1.59.1",
     "uvicorn==0.55.0",
 ]
 
