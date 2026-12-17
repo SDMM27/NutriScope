@@ -2,10 +2,10 @@
 import copy
 
 import pytest
+from test_scanner_contrat import CATALOGUE, EXTRACTION, TEXTE
 
 from src.scanner.ocr import reconstruire_texte
 from src.scanner.scanner import aiguiller
-from test_scanner_contrat import TEXTE, EXTRACTION, CATALOGUE
 
 
 def mot(texte, x, y):

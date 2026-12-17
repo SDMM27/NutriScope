@@ -1,6 +1,7 @@
 """Tests unitaires des fonctions de visualisation du TP11."""
 
 import matplotlib
+
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
@@ -9,7 +10,6 @@ import pandas as pd
 import pytest
 
 from src import eda_lib, viz
-
 
 # ---------------------------------------------------------------------
 # Fixtures et données synthétiques

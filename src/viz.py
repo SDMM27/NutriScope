@@ -6,15 +6,14 @@ de résultats déjà calculés par l'EDA. Elles renvoient (fig, ax) afin que
 l'appelant puisse afficher ou exporter la figure.
 """
 
-from collections.abc import Mapping
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
-from src import eda_lib
 
+from src import eda_lib
 
 # Palette reprise des prototypes du notebook TP11.
 BLEU = "#2a78d6"

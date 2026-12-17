@@ -5,7 +5,6 @@ import time
 import urllib.error
 import urllib.request
 
-
 URL_CHAT_COMPLETIONS = "https://openrouter.ai/api/v1/chat/completions"
 
 

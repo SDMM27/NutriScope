@@ -47,7 +47,7 @@ def reconstruire_texte(document):
     motif = r"\b1\s*[0Oo]\s*[0Oo]\s*(g|ml)\b"
     texte = "\n".join(
         re.sub(motif, base, ligne) if (
-            re.search(r"\b(?:pour|par|por|per)\b", ligne, re.I)
+            re.search(r"\b(?:pour|par|por|per)\b", ligne, re.IGNORECASE)
             or re.fullmatch(motif + r"[:.]?", ligne.strip())
         ) else ligne for ligne in lignes
     )

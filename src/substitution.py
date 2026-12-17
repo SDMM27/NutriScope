@@ -5,7 +5,6 @@ Le catalogue est un DataFrame avec les colonnes du parquet du TP 12
 et une colonne booléenne est_bio.
 """
 
-import pandas as pd
 
 # Mêmes nutriments que pour le clustering (sans les fibres : 69 % de manquants).
 NUTRIENT_COLS = [

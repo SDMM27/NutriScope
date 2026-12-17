@@ -3,7 +3,7 @@ from datetime import date
 import pandas as pd
 import pytest
 
-from src.cleaning import nettoyer, _compte_rendu
+from src.cleaning import _compte_rendu, nettoyer
 from src.report import diagnostiquer, generer_rapport
 
 
