@@ -3,6 +3,7 @@ import unicodedata
 from pathlib import Path
 
 import pandas as pd
+from pyarrow import parquet
 
 COLONNES_NUTRIMENTS = {
     "kcal": "energy_kcal",
@@ -31,10 +32,15 @@ def charger_catalogue(dossier="data/extracts") -> pd.DataFrame:
     dossier = Path(dossier)
     if not dossier.is_absolute():
         dossier = RACINE / dossier
-    produits = pd.read_parquet(
-        dossier / "products.parquet",
-        columns=["code", "name", "brand_name", "nutriscore_grade", "nutriscore_score", "completeness", "food_groups_tags"],
-    )
+    fichier_produits = dossier / "products.parquet"
+    colonnes = ["code", "name", "brand_name", "nutriscore_grade", "nutriscore_score", "completeness"]
+    groupes_disponibles = "food_groups_tags" in parquet.read_schema(fichier_produits).names
+    if groupes_disponibles:
+        colonnes.append("food_groups_tags")
+    produits = pd.read_parquet(fichier_produits, columns=colonnes)
+    if not groupes_disponibles:
+        produits["food_groups_tags"] = None
+
     nutriments = pd.read_parquet(
         dossier / "nutrients.parquet",
         columns=["code", *COLONNES_NUTRIMENTS.values()],

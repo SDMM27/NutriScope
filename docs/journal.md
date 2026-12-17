@@ -514,6 +514,14 @@ Les hooks pytest sont configurés, mais leur exécution lors de cette mise à jo
 - Après installation de la dépendance déclarée, les 149 tests passent dans ce clone, dont 12 nouveaux cas propres au pipeline TP13.
 - Les commandes, durées et conventions du split sont consignées dans [le guide TP13](data/pipeline.md). Le retour de l'autre équipe reste à recueillir.
 
+## Orchestration LangChain — TP 21 (25/11/2026)
+
+**Fait** : `notebooks/tp21_langchain.ipynb` — agent LangChain/LangGraph (`create_agent` + `InMemorySaver`, mémoire par `thread_id`), outil `chercher_produit` branché sur le catalogue du TP 18, outil `repondre_source` branché sur le RAG des TP 19-20 et outil `substituer` déclaré, scénarios multi-tours rejouables (« bon pour la santé ? → pourquoi ? → propose mieux → et en bio ? ») et boucle interactive, garde-fou déterministe `detecter_hors_perimetre` appelé avant chaque invoke (refus persisté via `update_state` sans appel au LLM), `system_prompt` renforcé (périmètre nutrition, refus hors sujet et médical), journalisation active : `poser_question` écrit une ligne JSONL par échange (horodatage, question, outils + arguments + résultats, réponse, latence, tokens, refus) dans `resultats/journal_tp21/conversation_<thread_id>.jsonl` — un fichier par conversation.
+
+**Problème** : `substituer` renvoie `non_disponible` tant que le moteur du TP16, fusionné dans `develop` le 17/12/2026, reste à raccorder. `repondre_source` renvoie `non_disponible` si l’appel au RAG échoue. Le filtre déterministe couvre les demandes médicales. Le prompt gère le hors-sujet général. Une réponse hallucinée à une question sur le sport a été observée avant le renforcement du prompt.
+
+**Suite** : raccorder `substituer` au moteur du TP16, puis rejouer les scénarios multi-tours, dont « propose mieux » et « et en bio ? ». Rejouer aussi le scénario hors sujet sur le sport. Consigner les retours de la revue croisée de 10 minutes dans les issues.
+
 ## 26 novembre 2026 — Classification du Nutri-Score (TP14)
 
 Sur l’échantillon Open Food Facts et le split figé du TP13, la forêt aléatoire pondérée atteint un F1 macro de 0,85860 en validation croisée et de 0,85775 sur le test. L’expérience de fuite confirme que le score numérique doit être exclu des entrées. Les erreurs de test documentent des hypothèses liées à la qualité des fiches, au référentiel et au périmètre des produits.

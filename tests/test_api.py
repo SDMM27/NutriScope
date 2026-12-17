@@ -69,6 +69,33 @@ def test_produit_a_trous(client):
     assert data["nutrients"]["sugars"] is None
 
 
+@pytest.mark.parametrize("avec_categories", [False, True])
+def test_produit_charge_depuis_parquet(tmp_path, monkeypatch, avec_categories):
+    produit = {
+        "code": NUTELLA,
+        "name": "Nutella",
+        "brand_name": "Ferrero",
+        "nutriscore_grade": "e",
+        "nutriscore_score": 26,
+        "completeness": 0.9,
+    }
+    categories = ["en:sugary-snacks", "en:sweets"]
+    if avec_categories:
+        produit["food_groups_tags"] = categories
+    pd.DataFrame([produit]).to_parquet(tmp_path / "products.parquet", index=False)
+    nutriments = dict.fromkeys(
+        ("energy_kcal", "proteins", "carbohydrates", "sugars", "fat", "saturated_fat", "fiber", "salt"),
+        1.0,
+    )
+    pd.DataFrame([{"code": NUTELLA, **nutriments}]).to_parquet(tmp_path / "nutrients.parquet", index=False)
+    monkeypatch.setattr(main, "catalogue", main.charger_catalogue(tmp_path))
+
+    response = TestClient(main.app).get(f"/produits/{NUTELLA}")
+
+    assert response.status_code == 200
+    assert response.json()["categories"] == (categories if avec_categories else [])
+
+
 def test_produit_inconnu(client):
     response = client.get("/produits/00000000")
     assert response.status_code == 404
