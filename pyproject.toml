@@ -13,10 +13,12 @@ dependencies = [
     "psutil==7.2.2; sys_platform == 'win32'",
     "psycopg2-binary==2.9.13",
     "pyarrow==25.0.0",
+    "requests==2.34.2",
     "scikit-learn==1.9.1",
     "scipy==1.18.1",
     "seaborn==0.13.2",
     "sqlalchemy==2.0.52",
+    "streamlit==1.59.1",
     "uvicorn==0.55.0",
 ]
 
