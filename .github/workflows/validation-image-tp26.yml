@@ -44,7 +44,10 @@ jobs:
           docker run -d --name nutriscope-api -p 127.0.0.1:8000:8000 --mount "type=bind,source=$PWD/extraits,target=/app/data/extracts,readonly" nutriscope-api:validation
       - name: Vérifier la santé et la fiche produit
         run: |
-          curl --silent --show-error --fail --retry 20 --retry-delay 2 --retry-connrefused http://127.0.0.1:8000/sante | tee sante.json
+          curl --silent --show-error --fail \
+            --retry 20 --retry-delay 2 --retry-all-errors --max-time 3 \
+            --output sante.json http://127.0.0.1:8000/sante
+          cat sante.json
           python -c 'import json, os; sante = json.load(open("sante.json")); assert sante == {"statut": "ok", "version": os.environ["GITHUB_SHA"][:7]}, sante'
           curl --silent --show-error --fail http://127.0.0.1:8000/produits/00000001
       - name: Relever les journaux
