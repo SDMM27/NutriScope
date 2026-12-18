@@ -45,7 +45,7 @@ jobs:
             models/metriques.json
 
   publier-image:
-    name: Construire et publier l’image FastAPI
+    name: Construire et publier l'image FastAPI
     needs: ci
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
@@ -70,7 +70,7 @@ jobs:
           printf '%s' "$GHCR_TOKEN" |
             docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
-      - name: Construire et publier l’image
+      - name: Construire et publier l'image
         run: |
           test -s models/model.joblib
 
@@ -90,3 +90,25 @@ jobs:
             docker tag "$image:$sha_court" "$image:$version"
             docker push "$image:$version"
           fi
+
+  verifier-image:
+    name: Vérifier la construction de l'image sur la PR
+    needs: ci
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Récupérer le modèle entraîné
+        uses: actions/download-artifact@v4
+        with:
+          name: modele-nutriscore
+          path: models
+
+      - name: Construire l'image FastAPI
+        run: |
+          test -s models/model.joblib
+          docker build --build-arg "VERSION=${GITHUB_SHA:0:7}" -t nutriscope-api:verification .
