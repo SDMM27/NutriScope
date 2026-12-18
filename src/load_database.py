@@ -2,11 +2,12 @@ from database.cleanup import clear_database
 from database.connection import create_duckdb_connection
 from etl.brands import insert_brands
 from etl.categories import insert_categories
+from etl.nutrients import insert_nutrients
 from etl.products import insert_products
 from etl.products_categories import insert_products_categories
-from etl.nutrients import insert_nutrients
-from utils.timer import timer, elapsed
+from utils.timer import elapsed, timer
 from validation.checks import check_input_files, check_product_codes_unique, final_check
+
 try:
     from src.etl_pipeline import preparer_pipeline
 except ModuleNotFoundError:
@@ -17,7 +18,7 @@ def main():
     total_start = timer()
 
     print("Préparation des Parquets depuis food.parquet avec le nettoyage TP9...")
-    brut, propre, journal, _ = preparer_pipeline()
+    brut, propre, _, _ = preparer_pipeline()
     print(f"Nettoyage terminé : {len(brut):,} lignes France, {len(propre):,} produits conservés.")
 
     print()

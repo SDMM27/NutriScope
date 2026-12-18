@@ -38,7 +38,7 @@ def collection_fiches(chemin: str | Path = CHEMIN_INDEX, reconstruire: bool = Fa
     if reconstruire:
         try:
             client.delete_collection(NOM_COLLECTION)
-        except Exception:  # la collection n'existait pas encore
+        except Exception:  # noqa: BLE001, S110 - la collection n'existait pas encore
             pass
     return client.get_or_create_collection(
         NOM_COLLECTION,

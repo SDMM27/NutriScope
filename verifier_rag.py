@@ -22,7 +22,7 @@ except ImportError:
     pass
 
 BASE = os.environ.get("NUTRISCOPE_EMBED_BASE_URL", "http://localhost:11434/v1").rstrip("/")
-RACINE_OLLAMA = BASE[:-3] if BASE.endswith("/v1") else BASE
+RACINE_OLLAMA = BASE.removesuffix("/v1")
 MODELE = os.environ.get("NUTRISCOPE_MODELE_EMBEDDINGS", "qwen3-embedding:0.6b")
 DIMENSION = 1024
 VERSION_CHROMA = "1.5.9"

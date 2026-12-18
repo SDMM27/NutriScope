@@ -2,10 +2,10 @@
 import subprocess
 
 import pytest
+from test_scanner_contrat import EXTRACTION, TEXTE
 
-from src.scanner.catalogue import CatalogueParquet, trouver_duckdb, _literal
+from src.scanner.catalogue import CatalogueParquet, _literal, trouver_duckdb
 from src.scanner.scanner import aiguiller
-from test_scanner_contrat import TEXTE, EXTRACTION
 
 
 @pytest.fixture

@@ -79,3 +79,4 @@ data/index*/
 
 # modèle Nutri-Score (TP 23) : régénéré par notebooks/tp23_validation_api.ipynb
 models/model.joblib
+models/metriques.json

@@ -61,7 +61,7 @@ def valider_arguments(arguments):
             return None, "l'argument limite doit être compris entre 1 et 5"
         valeurs["limite"] = limite
         return valeurs, None
-    except Exception as e:  # dernier recours
+    except Exception as e:  # noqa: BLE001 - dernier recours
         return None, f"arguments invalides : {e}"
 
 
@@ -99,7 +99,7 @@ def chercher_produit(catalogue, arguments) -> dict:
         statut = "introuvable" if total == 0 else "ok" if total == 1 else "ambigu"
         produits = [construire_fiche(l) for _, l in trouves.head(args["limite"]).iterrows()]
         return {"statut": statut, "total": total, "produits": produits}
-    except Exception as e:  # dernier recours : ne jamais planter la boucle
+    except Exception as e:  # noqa: BLE001 - dernier recours : ne jamais planter la boucle
         return {"erreur": f"erreur interne : {e}"}
 
 

@@ -15,7 +15,6 @@ Données : © Open Food Facts contributors — ODbL.
 import argparse
 import json
 import platform
-import shutil
 import statistics
 import subprocess
 import sys
@@ -121,8 +120,9 @@ def executer(moteur: str, requete: str, chemins: dict[str, Path]) -> list[list]:
 
 def construire_sqlite(csv: Path, base: Path, taille_bloc: int = 100_000) -> int:
     """SQLite construit depuis le CSV nettoyé, sans index ; tirets des colonnes remplacés par `_`."""
-    import pandas as pd
     import sqlite3
+
+    import pandas as pd
 
     base.parent.mkdir(parents=True, exist_ok=True)
     base.unlink(missing_ok=True)
@@ -187,6 +187,7 @@ def une_mesure(moteur: str, requete: str, chemins: dict[str, Path]) -> dict:
         import sqlite3  # noqa: F401
     else:
         import duckdb  # noqa: F401
+
         from src.storage import convert_parquet  # noqa: F401
     debut = time.perf_counter()
     lignes = executer(moteur, requete, chemins)
@@ -202,7 +203,7 @@ def sous_processus(moteur: str, requete: str, args: argparse.Namespace) -> dict:
     import os
 
     res = subprocess.run(cmd, cwd=RACINE, capture_output=True, text=True, encoding="utf-8",
-                         env={**os.environ, **env_utf8})
+                         env={**os.environ, **env_utf8}, check=False)
     if res.returncode != 0:
         raise RuntimeError(f"{moteur}/{requete} a échoué :\n{res.stderr}")
     return json.loads(res.stdout.strip().splitlines()[-1])
@@ -226,16 +227,17 @@ def machine() -> list[str]:
     import psutil
 
     return [f"- Système : {platform.platform()}",
-            f"- Processeur : {platform.processor() or 'inconnu'} ({psutil.cpu_count(logical=False)} cœurs physiques, "
-            f"{psutil.cpu_count()} logiques)",
+            (f"- Processeur : {platform.processor() or 'inconnu'} ({psutil.cpu_count(logical=False)} cœurs physiques, "
+             f"{psutil.cpu_count()} logiques)"),
             f"- Mémoire vive : {psutil.virtual_memory().total / 2**30:.1f} Go"]
 
 
 def versions() -> list[str]:
+    import sqlite3
+
     import duckdb
     import pandas
     import pyarrow
-    import sqlite3
 
     return [f"- Python {platform.python_version()}, pandas {pandas.__version__}, DuckDB {duckdb.__version__}",
             f"- SQLite {sqlite3.sqlite_version}, pyarrow {pyarrow.__version__}"]
@@ -273,14 +275,14 @@ def ecrire_rapport(args, lignes_csv: int, couts: dict, mesures: dict, references
               f"| SQLite | {couts['sqlite']:.2f} | construit depuis le CSV, sans index |",
               f"| Parquet | {couts['parquet']:.2f} | `convertir` relancé sur une copie temporaire |", "",
               "## Méthode", "",
-              "- Chaque mesure tourne dans un sous-processus neuf ; "
-              f"{args.repetitions} répétition(s), médiane des temps, maximum des pics mémoire.",
+              ("- Chaque mesure tourne dans un sous-processus neuf ; "
+               f"{args.repetitions} répétition(s), médiane des temps, maximum des pics mémoire."),
               "- Temps = lecture + requête, imports exclus ; SQLite : connexion + requête (la base est déjà construite).",
-              "- pandas lit le CSV avec `dtype={'code': 'string'}` et `usecols` limité aux colonnes utiles à "
-              "chaque requête (agrégat : 4 colonnes, filtre et tri : 6, forte cardinalité : 2).",
+              ("- pandas lit le CSV avec `dtype={'code': 'string'}` et `usecols` limité aux colonnes utiles à "
+               "chaque requête (agrégat : 4 colonnes, filtre et tri : 6, forte cardinalité : 2)."),
               "- DuckDB/Parquet lit une vue sur le dossier partitionné ; DuckDB/CSV relit le CSV avec types explicites.",
-              "- Pic mémoire : pic de mémoire résidente du processus ; la ligne `imports` donne le poids de "
-              "l'interpréteur et des bibliothèques seuls.",
+              ("- Pic mémoire : pic de mémoire résidente du processus ; la ligne `imports` donne le poids de "
+               "l'interpréteur et des bibliothèques seuls."),
               "- Avant de chronométrer, tous les moteurs rendent le même nombre de lignes et la même clé en première ligne.",
               "", "## Résultats", "",
               "| Requête | Moteur | Temps médian (s) | Pic mémoire (Mo) |", "|---|---|---:|---:|"]

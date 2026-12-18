@@ -1,3 +1,5 @@
+from itertools import pairwise
+
 """TP 19, étape 2 : les documents longs sont découpés avec chevauchement, puis indexés.
 
 Tourne sans Ollama : FauxEmbeddings remplace le vrai modèle (comme tests/test_rag.py).
@@ -31,7 +33,7 @@ def test_un_document_long_est_decoupe_avec_chevauchement(tmp_path):
     assert [d["id"] for d in un] == [f"doc:nutriscore_spf#{i}" for i in range(len(un))]
     assert len(un) > 1, "un document long doit produire plusieurs extraits"
     assert all(len(d["texte"]) <= 800 for d in un)
-    for a, b in zip(un, un[1:]):
+    for a, b in pairwise(un):
         assert a["texte"][-100:] == b["texte"][:100]
 
 

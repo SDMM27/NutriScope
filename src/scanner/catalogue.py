@@ -42,7 +42,7 @@ class CatalogueParquet:
 
     def _requete(self, sql):
         r = subprocess.run([str(self.executable), "-json", "-c", sql],
-                           capture_output=True, encoding="utf-8", timeout=60)
+                           capture_output=True, encoding="utf-8", timeout=60, check=False)
         if r.returncode:
             raise RuntimeError("Erreur de lecture du catalogue DuckDB : " + r.stderr.strip())
         return json.loads(r.stdout) if r.stdout.strip() else []

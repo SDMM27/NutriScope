@@ -66,7 +66,7 @@ class ExtracteurHtml(HTMLParser):
         lignes = [re.sub(r"[ \t\xa0]+", " ", l).strip() for l in brut.splitlines()]
         texte = re.sub(r"\n{3,}", "\n\n", "\n".join(lignes)).strip()
         # bandeau de maintenance de mangerbouger.fr, répété sur chaque page
-        return re.sub(r"Plusieurs pages de notre site.*?Merci pour votre compréhension\.\s*", "", texte, flags=re.S)
+        return re.sub(r"Plusieurs pages de notre site.*?Merci pour votre compréhension\.\s*", "", texte, flags=re.DOTALL)
 
 
 def extraire_html(octets: bytes) -> str:
@@ -108,7 +108,7 @@ def main():
             if id_ == "pnns_adultes":
                 for sous_url in sous_pages(octets, url):
                     texte += "\n\n=====\n" + extraire(sous_url, *telecharger(sous_url))
-        except Exception as e:  # une source en échec ne bloque pas les autres
+        except Exception as e:  # noqa: BLE001 - une source en échec ne bloque pas les autres
             print(f"{id_} : ÉCHEC ({e})")
             continue
         if not texte:  # page vide (défi JavaScript) : on n'écrase pas un texte déjà enregistré à la main

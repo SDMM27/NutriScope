@@ -17,13 +17,27 @@ import pandas as pd
 
 try:
     from src.cleaning import (
-        KCAL_MAX, NUTRIMENT_MAX_G, SEL_PAR_SODIUM, TOLERANCE_SEL_SODIUM, TOLERANCE_SOUS_TOTAL_G,
-        COLONNES_0_100, CompteRendu, calcul_energie_449, typer_colonnes,
+        COLONNES_0_100,
+        KCAL_MAX,
+        NUTRIMENT_MAX_G,
+        SEL_PAR_SODIUM,
+        TOLERANCE_SEL_SODIUM,
+        TOLERANCE_SOUS_TOTAL_G,
+        CompteRendu,
+        calcul_energie_449,
+        typer_colonnes,
     )
 except ModuleNotFoundError:  # exécution historique depuis le répertoire src/
     from cleaning import (
-        KCAL_MAX, NUTRIMENT_MAX_G, SEL_PAR_SODIUM, TOLERANCE_SEL_SODIUM, TOLERANCE_SOUS_TOTAL_G,
-        COLONNES_0_100, CompteRendu, calcul_energie_449, typer_colonnes,
+        COLONNES_0_100,
+        KCAL_MAX,
+        NUTRIMENT_MAX_G,
+        SEL_PAR_SODIUM,
+        TOLERANCE_SEL_SODIUM,
+        TOLERANCE_SOUS_TOTAL_G,
+        CompteRendu,
+        calcul_energie_449,
+        typer_colonnes,
     )
 
 SOURCE_PAR_DEFAUT = Path("data/food.parquet")
