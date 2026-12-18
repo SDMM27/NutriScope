@@ -1,0 +1,52 @@
+name: Validation de l’image FastAPI
+
+on:
+  push:
+    branches: [Klement/test/tp26-docker-api]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  conteneur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Récupérer le modèle du run d’entraînement
+        uses: actions/download-artifact@v4
+        with:
+          name: modele-nutriscore
+          path: models
+          run-id: 50082341720
+          github-token: ${{ github.token }}
+      - name: Construire l’image
+        run: |
+          test -s models/model.joblib
+          docker build --build-arg "VERSION=${GITHUB_SHA:0:7}" -t nutriscope-api:validation .
+      - name: Préparer un catalogue de test et lancer l’API
+        run: |
+          mkdir -p extraits
+          docker run --rm -i --user "$(id -u):$(id -g)" --mount "type=bind,source=$PWD/extraits,target=/extraits" --entrypoint python nutriscope-api:validation - <<'PY'
+          import pandas as pd
+
+          code = "00000001"
+          produit = {"code": code, "name": "Produit de test", "brand_name": "Test",
+                     "nutriscore_grade": "c", "nutriscore_score": 5, "completeness": 1.0}
+          nutriments = dict.fromkeys(
+              ("energy_kcal", "fat", "saturated_fat", "carbohydrates", "sugars", "proteins", "salt", "fiber"),
+              1.0,
+          )
+          pd.DataFrame([produit]).to_parquet("/extraits/products.parquet", index=False)
+          pd.DataFrame([{"code": code, **nutriments}]).to_parquet("/extraits/nutrients.parquet", index=False)
+          PY
+          docker run -d --name nutriscope-api -p 127.0.0.1:8000:8000 --mount "type=bind,source=$PWD/extraits,target=/app/data/extracts,readonly" nutriscope-api:validation
+      - name: Vérifier la santé et la fiche produit
+        run: |
+          curl --silent --show-error --fail --retry 20 --retry-delay 2 --retry-connrefused http://127.0.0.1:8000/sante | tee sante.json
+          python -c 'import json, os; sante = json.load(open("sante.json")); assert sante == {"statut": "ok", "version": os.environ["GITHUB_SHA"][:7]}, sante'
+          curl --silent --show-error --fail http://127.0.0.1:8000/produits/00000001
+      - name: Relever les journaux
+        if: failure()
+        run: docker logs nutriscope-api || true
