@@ -1,0 +1,45 @@
+# Chaîne CI du TP 26 : lint, tests, entraînement du modèle et contrôle qualité bloquant.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Installer les dépendances figées
+        run: uv sync --locked --group dev
+
+      - name: Lint (ruff)
+        run: uv run ruff check .
+
+      - name: Tests unitaires et d'API
+        run: uv run pytest
+
+      # Les données restent hors Git : le Parquet figé est publié dans la release data-v1.
+      # Le script d'entraînement vérifie ensuite son SHA-256.
+      - name: Télécharger le Parquet d'entraînement (release data-v1)
+        run: gh release download data-v1 --pattern nutriscope_ml_sample.parquet --dir data/parquet
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Entraîner le modèle Nutri-Score
+        run: uv run python -m src.ml.entrainer
+
+      - name: Contrôle qualité (F1 macro >= seuil)
+        run: uv run python -m src.ml.controle_qualite
+
+      # Le modèle produit par ce pipeline est conservé pour le build Docker.
+      - name: Conserver le modèle et ses métriques
+        uses: actions/upload-artifact@v4
+        with:
+          name: modele-nutriscore
+          path: |
+            models/model.joblib
+            models/metriques.json

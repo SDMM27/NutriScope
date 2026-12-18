@@ -1,11 +1,11 @@
 from pathlib import Path
 
 try:
-    from src.config.settings import INPUT_DIR, REQUIRED_FILES, POSTGRES_DB_ALIAS
-    from src.utils.timer import timer, print_duration
+    from src.config.settings import INPUT_DIR, POSTGRES_DB_ALIAS, REQUIRED_FILES
+    from src.utils.timer import print_duration, timer
 except ModuleNotFoundError:  # exécution de src/load_database.py
-    from config.settings import INPUT_DIR, REQUIRED_FILES, POSTGRES_DB_ALIAS
-    from utils.timer import timer, print_duration
+    from config.settings import INPUT_DIR, POSTGRES_DB_ALIAS, REQUIRED_FILES
+    from utils.timer import print_duration, timer
 
 
 def check_input_files():

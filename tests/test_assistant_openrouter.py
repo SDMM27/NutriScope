@@ -4,7 +4,7 @@ import urllib.error
 
 import pytest
 
-from src.assistant.client_openrouter import ClientOpenRouter, URL_CHAT_COMPLETIONS
+from src.assistant.client_openrouter import URL_CHAT_COMPLETIONS, ClientOpenRouter
 
 
 class FauxReponse:

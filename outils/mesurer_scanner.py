@@ -12,7 +12,7 @@ import platform
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[1]
@@ -85,7 +85,7 @@ def main():
     if not lignes:
         p.error("Le jeu de mesure est vide")
     args.sortie.mkdir(parents=True, exist_ok=True)
-    date = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    date = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     fichier = args.sortie / f"{date}_palier{args.palier}.json"
     bilan = {"date_utc": date, "version": VERSION, "palier_exerce": args.palier,
              "modele": args.modele, "temperature": 0, "ocr": "Windows.Media.Ocr",

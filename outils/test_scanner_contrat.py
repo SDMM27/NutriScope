@@ -3,8 +3,8 @@ import copy
 
 import pytest
 
-from src.scanner.scanner import aiguiller, analyser_texte, ean_valide, scanner_photo
 from src.assistant.scanner import repondre_photo
+from src.scanner.scanner import aiguiller, analyser_texte, ean_valide, scanner_photo
 
 TEXTE = "Nutella\n3017620422003\nPour 100 g\nEnergie 539 kcal\nLipides 30,9 g\nSucres 56,3 g\nSel 0,107 g"
 EXTRACTION = {"base": "100 g", "preuve_base": "Pour 100 g", "nutriments": {

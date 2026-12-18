@@ -1,11 +1,11 @@
 import pandas as pd
 import pytest
-from src.cleaning import _compte_rendu
 
 from src.cleaning import (
     KJ_PAR_KCAL,
     REGLES,
     CompteRendu,
+    _compte_rendu,
     borner_nutriments,
     corriger_energie,
     dedupliquer_codes,
@@ -15,7 +15,6 @@ from src.cleaning import (
     traiter_categories_vides,
     typer_colonnes,
 )
-
 
 # ---------------------------------------------------------------------------
 # Règle 1 - typer_colonnes

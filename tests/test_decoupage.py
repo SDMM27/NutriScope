@@ -1,3 +1,5 @@
+from itertools import pairwise
+
 import pytest
 
 from src.rag.decoupage import decouper
@@ -23,7 +25,7 @@ def test_chevauchement_conserve_le_contexte_autour_d_une_coupure():
     texte = "Les légumineuses se consomment au moins deux fois par semaine."
     extraits = decouper(texte, taille_max=20, chevauchement=5)
     assert all(len(e) <= 20 for e in extraits)
-    for a, b in zip(extraits, extraits[1:]):
+    for a, b in pairwise(extraits):
         assert a[-5:] == b[:5], "deux extraits consécutifs partagent le chevauchement"
     reconstruit = extraits[0] + "".join(e[5:] for e in extraits[1:])
     assert reconstruit == texte, "aucun caractère perdu ni dupliqué"
