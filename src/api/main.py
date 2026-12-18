@@ -6,6 +6,7 @@ Encore en 501 : GET /produits/{code}/substituts.
 Lancer : uvicorn src.api.main:app --reload   puis ouvrir http://127.0.0.1:8000/docs
 """
 
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path as FilePath
 
@@ -67,6 +68,11 @@ CODE = Path(pattern=r"^\d{8,14}$", description="Code-barres du produit", example
 ERREUR_404 = {404: {"description": "Produit inconnu"}}
 ERREUR_501 = {501: {"description": "Fonctionnalité pas encore disponible"}}
 ERREUR_503 = {503: {"description": "Assistant indisponible"}}
+
+
+@app.get("/sante", summary="Vérifier la disponibilité HTTP et la version de l’API")
+def lire_sante() -> dict[str, str]:
+    return {"statut": "ok", "version": os.getenv("NUTRISCOPE_VERSION", app.version)}
 
 
 @app.get("/produits/{code}", response_model=Product, responses={**ERREUR_404})
