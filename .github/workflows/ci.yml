@@ -153,3 +153,47 @@ jobs:
           FROM products AS p JOIN nutrients AS n USING (code)
           WHERE p.code = '00000001';
           SQL
+
+      - name: Tester le score depuis le conteneur FastAPI
+        env:
+          RESEAU_POSTGRES: ${{ job.services.postgres.network }}
+        run: |
+          mkdir -p extraits
+          docker run --rm -i --user "$(id -u):$(id -g)" \
+            --mount "type=bind,source=$PWD/extraits,target=/extraits" \
+            --entrypoint python nutriscope-api:verification - <<'PY'
+          import pandas as pd
+          from src.assistant.catalogue import COLONNES_NUTRIMENTS
+
+          produits = ["code", "name", "brand_name", "nutriscore_grade",
+                      "nutriscore_score", "completeness"]
+          pd.DataFrame(columns=produits).to_parquet("/extraits/products.parquet", index=False)
+          pd.DataFrame(columns=["code", *COLONNES_NUTRIMENTS.values()]).to_parquet(
+              "/extraits/nutrients.parquet", index=False,
+          )
+          PY
+
+          docker run -d --name nutriscope-api \
+            --network "$RESEAU_POSTGRES" -p 127.0.0.1:8000:8000 \
+            -e NUTRISCOPE_DB_HOST=postgres \
+            -e NUTRISCOPE_DB_PASSWORD=test-local \
+            --mount "type=bind,source=$PWD/extraits,target=/app/data/extracts,readonly" \
+            nutriscope-api:verification
+          trap 'docker logs nutriscope-api; docker rm -f nutriscope-api >/dev/null' EXIT
+
+          curl -fsS --retry 20 --retry-delay 2 --retry-all-errors --max-time 3 \
+            http://127.0.0.1:8000/sante
+          curl -fsS --max-time 20 --output score.json \
+            http://127.0.0.1:8000/produits/00000001/score
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          score = json.loads(Path("score.json").read_text())
+          assert score["code"] == "00000001", score
+          assert score["nutriscore_grade"] == "c", score
+          assert score["predicted_grade"] in {"a", "b", "c", "d", "e"}, score
+          assert 0 <= score["confidence"] <= 1, score
+          print(score)
+          PY
