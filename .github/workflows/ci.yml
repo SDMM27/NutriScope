@@ -112,3 +112,8 @@ jobs:
         run: |
           test -s models/model.joblib
           docker build --build-arg "VERSION=${GITHUB_SHA:0:7}" -t nutriscope-api:verification .
+
+      - name: Vérifier l'extension PostgreSQL dans l'image
+        run: |
+          docker run --rm --entrypoint python nutriscope-api:verification \
+            -c "import duckdb; duckdb.connect().execute('LOAD postgres')"

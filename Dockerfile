@@ -25,6 +25,7 @@ COPY src/ ./src/
 COPY models/model.joblib ./models/model.joblib
 
 USER nutriscope
+RUN python -c "import duckdb; duckdb.connect().execute('INSTALL postgres')"
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=4s --start-period=30s --retries=3 \
     CMD ["python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/sante', timeout=2).close()"]
