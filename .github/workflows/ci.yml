@@ -99,6 +99,19 @@ jobs:
     permissions:
       contents: read
 
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: nutriscope
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test-local
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nutriscope"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
     steps:
       - uses: actions/checkout@v4
 
@@ -117,3 +130,26 @@ jobs:
         run: |
           docker run --rm --entrypoint python nutriscope-api:verification \
             -c "import duckdb; duckdb.connect().execute('LOAD postgres')"
+
+      - name: Préparer le produit de test dans PostgreSQL
+        env:
+          POSTGRES_CONTENEUR: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$POSTGRES_CONTENEUR" \
+            psql -v ON_ERROR_STOP=1 -U postgres -d nutriscope < sql/schema.sql
+
+          docker exec -i "$POSTGRES_CONTENEUR" \
+            psql -v ON_ERROR_STOP=1 -U postgres -d nutriscope <<'SQL'
+          INSERT INTO products (code, name, nutriscore_grade)
+          VALUES ('00000001', 'Produit de test TP26', 'c');
+
+          INSERT INTO nutrients (
+              code, energy_kcal, proteins, carbohydrates, sugars,
+              fat, saturated_fat, fiber, salt
+          )
+          VALUES ('00000001', 232, 5, 35, 10, 8, 2, 3, 0.2);
+
+          SELECT p.code, p.nutriscore_grade, n.energy_kcal
+          FROM products AS p JOIN nutrients AS n USING (code)
+          WHERE p.code = '00000001';
+          SQL
