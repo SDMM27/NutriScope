@@ -74,7 +74,7 @@ def preparer(propre: pd.DataFrame) -> pd.DataFrame:
     }, index=propre.index)
     for colonne in SCHEMA:
         if colonne not in table:
-            table[colonne] = propre[colonne] if colonne in propre else np.nan
+            table[colonne] = propre.get(colonne, np.nan)
     return table[list(SCHEMA) + ["rayon"]]
 
 

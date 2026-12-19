@@ -48,7 +48,7 @@ def lire_ocr(photo):
     script = Path(__file__).with_name("ocr_windows.ps1")
     r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-File",
                         str(script), "-ImagePath", str(photo), "-Detail"], capture_output=True,
-                       encoding="utf-8-sig", timeout=90)
+                       encoding="utf-8-sig", timeout=90, check=False)
     if r.returncode:
         raise RuntimeError("Échec OCR Windows : " + r.stderr.strip())
     lignes = json.loads(r.stdout or "[]")
@@ -76,10 +76,10 @@ def _valeurs_prouvees(texte, extraction):
     # Unités explicites ; pas de pourcentage, ni de conversion portion -> 100 g.
     if not isinstance(base, str) or base not in {"100 g", "100 ml"} or not isinstance(preuve, str) or preuve not in texte:
         return None, valeurs
-    if not re.search(r"\b100\s*" + ("ml" if base == "100 ml" else "g") + r"\b", preuve, re.I):
+    if not re.search(r"\b100\s*" + ("ml" if base == "100 ml" else "g") + r"\b", preuve, re.IGNORECASE):
         return None, valeurs
     # La mise à plat de tableaux multicolonnes ne permet pas de garantir l'alignement.
-    if re.search(r"portion|\bpar\s+\d+\s*g\b|\bper\s+serving\b", texte, re.I):
+    if re.search(r"portion|\bpar\s+\d+\s*g\b|\bper\s+serving\b", texte, re.IGNORECASE):
         return None, valeurs
     champs = extraction.get("nutriments")
     if not isinstance(champs, dict):
@@ -101,9 +101,9 @@ def _valeurs_prouvees(texte, extraction):
             continue
         unite = "kcal" if cle == "kcal" else "g"
         motif_nombre = r"(?<![\d.,<>≤≥])\b(\d+(?:[.,]\d+)?)\s*" + unite + r"\b"
-        nombres = re.findall(motif_nombre, preuve, re.I)
+        nombres = re.findall(motif_nombre, preuve, re.IGNORECASE)
         # Le modèle ne doit pas masquer une seconde colonne en tronquant sa preuve.
-        if any(len(re.findall(motif_nombre, ligne, re.I)) != 1
+        if any(len(re.findall(motif_nombre, ligne, re.IGNORECASE)) != 1
                for ligne in texte.splitlines() if preuve in ligne):
             continue
         # Plusieurs valeurs portant la même unité : ambiguïté de colonne.

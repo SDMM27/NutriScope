@@ -1,0 +1,199 @@
+# Chaîne CI du TP 26 : lint, tests, entraînement du modèle et contrôle qualité bloquant.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Installer les dépendances figées
+        run: uv sync --locked --group dev
+
+      - name: Lint (ruff)
+        run: uv run ruff check .
+
+      - name: Tests unitaires et d'API
+        run: uv run pytest
+
+      # Les données restent hors Git : le Parquet figé est publié dans la release data-v1.
+      # Le script d'entraînement vérifie ensuite son SHA-256.
+      - name: Télécharger le Parquet d'entraînement (release data-v1)
+        run: gh release download data-v1 --pattern nutriscope_ml_sample.parquet --dir data/parquet
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Entraîner le modèle Nutri-Score
+        run: uv run python -m src.ml.entrainer
+
+      - name: Contrôle qualité (F1 macro >= seuil)
+        run: uv run python -m src.ml.controle_qualite
+
+      # Le modèle produit par ce pipeline est conservé pour le build Docker.
+      - name: Conserver le modèle et ses métriques
+        uses: actions/upload-artifact@v4
+        with:
+          name: modele-nutriscore
+          path: |
+            models/model.joblib
+            models/metriques.json
+
+  publier-image:
+    name: Construire et publier l'image FastAPI
+    needs: ci
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Récupérer le modèle entraîné
+        uses: actions/download-artifact@v4
+        with:
+          name: modele-nutriscore
+          path: models
+
+      - name: Se connecter à GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" |
+            docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Construire et publier l'image
+        run: |
+          test -s models/model.joblib
+
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          sha_court="${GITHUB_SHA:0:7}"
+          version="$sha_court"
+
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            version="$GITHUB_REF_NAME"
+          fi
+
+          docker build --build-arg "VERSION=$version" -t "$image:$sha_court" .
+          docker push "$image:$sha_court"
+
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            docker tag "$image:$sha_court" "$image:$version"
+            docker push "$image:$version"
+          fi
+
+  verifier-image:
+    name: Vérifier la construction de l'image sur la PR
+    needs: ci
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: nutriscope
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test-local
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nutriscope"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Récupérer le modèle entraîné
+        uses: actions/download-artifact@v4
+        with:
+          name: modele-nutriscore
+          path: models
+
+      - name: Construire l'image FastAPI
+        run: |
+          test -s models/model.joblib
+          docker build --build-arg "VERSION=${GITHUB_SHA:0:7}" -t nutriscope-api:verification .
+
+      - name: Vérifier l'extension PostgreSQL dans l'image
+        run: |
+          docker run --rm --entrypoint python nutriscope-api:verification \
+            -c "import duckdb; duckdb.connect().execute('LOAD postgres')"
+
+      - name: Préparer le produit de test dans PostgreSQL
+        env:
+          POSTGRES_CONTENEUR: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$POSTGRES_CONTENEUR" \
+            psql -v ON_ERROR_STOP=1 -U postgres -d nutriscope < sql/schema.sql
+
+          docker exec -i "$POSTGRES_CONTENEUR" \
+            psql -v ON_ERROR_STOP=1 -U postgres -d nutriscope <<'SQL'
+          INSERT INTO products (code, name, nutriscore_grade)
+          VALUES ('00000001', 'Produit de test TP26', 'c');
+
+          INSERT INTO nutrients (
+              code, energy_kcal, proteins, carbohydrates, sugars,
+              fat, saturated_fat, fiber, salt
+          )
+          VALUES ('00000001', 232, 5, 35, 10, 8, 2, 3, 0.2);
+
+          SELECT p.code, p.nutriscore_grade, n.energy_kcal
+          FROM products AS p JOIN nutrients AS n USING (code)
+          WHERE p.code = '00000001';
+          SQL
+
+      - name: Tester le score depuis le conteneur FastAPI
+        env:
+          RESEAU_POSTGRES: ${{ job.services.postgres.network }}
+        run: |
+          mkdir -p extraits
+          docker run --rm -i --user "$(id -u):$(id -g)" \
+            --mount "type=bind,source=$PWD/extraits,target=/extraits" \
+            --entrypoint python nutriscope-api:verification - <<'PY'
+          import pandas as pd
+          from src.assistant.catalogue import COLONNES_NUTRIMENTS
+
+          produits = ["code", "name", "brand_name", "nutriscore_grade",
+                      "nutriscore_score", "completeness"]
+          pd.DataFrame(columns=produits).to_parquet("/extraits/products.parquet", index=False)
+          pd.DataFrame(columns=["code", *COLONNES_NUTRIMENTS.values()]).to_parquet(
+              "/extraits/nutrients.parquet", index=False,
+          )
+          PY
+
+          docker run -d --name nutriscope-api \
+            --network "$RESEAU_POSTGRES" -p 127.0.0.1:8000:8000 \
+            -e NUTRISCOPE_DB_HOST=postgres \
+            -e NUTRISCOPE_DB_PASSWORD=test-local \
+            --mount "type=bind,source=$PWD/extraits,target=/app/data/extracts,readonly" \
+            nutriscope-api:verification
+          trap 'docker logs nutriscope-api; docker rm -f nutriscope-api >/dev/null' EXIT
+
+          curl -fsS --retry 20 --retry-delay 2 --retry-all-errors --max-time 3 \
+            http://127.0.0.1:8000/sante
+          curl -fsS --max-time 20 --output score.json \
+            http://127.0.0.1:8000/produits/00000001/score
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          score = json.loads(Path("score.json").read_text())
+          assert score["code"] == "00000001", score
+          assert score["nutriscore_grade"] == "c", score
+          assert score["predicted_grade"] in {"a", "b", "c", "d", "e"}, score
+          assert 0 <= score["confidence"] <= 1, score
+          print(score)
+          PY

@@ -51,6 +51,18 @@ def client(monkeypatch):
     return TestClient(main.app)
 
 
+def test_sante(client, monkeypatch):
+    monkeypatch.delenv("NUTRISCOPE_VERSION", raising=False)
+    reponse = client.get("/sante")
+    assert reponse.status_code == 200
+    assert reponse.json() == {"statut": "ok", "version": main.app.version}
+
+    monkeypatch.setenv("NUTRISCOPE_VERSION", "v1.2.3")
+    reponse = client.get("/sante")
+    assert reponse.status_code == 200
+    assert reponse.json() == {"statut": "ok", "version": "v1.2.3"}
+
+
 def test_produit_connu(client):
     response = client.get(f"/produits/{NUTELLA}")
     assert response.status_code == 200

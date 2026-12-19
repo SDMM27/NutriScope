@@ -44,7 +44,7 @@ def mesurer(questions, catalogue, client):
             r = repondre(question, catalogue, client)  # historique=None : une conversation par question
             ligne = {"reponse": r["reponse"], "outils_appeles": resumer_appels(r["appels"]),
                      "latence_s": round(r["latence_totale_s"], 2)}
-        except Exception as e:  # une question en erreur ne doit pas arrêter toute la mesure
+        except Exception as e:  # noqa: BLE001 - une question en erreur ne doit pas arrêter toute la mesure
             ligne = {"reponse": f"ERREUR : {e}", "outils_appeles": "[]", "latence_s": ""}
         lignes.append({"id": id_q, "verdict": "", **ligne})
         print(f"    -> {ligne['latence_s']} s, outils : {ligne['outils_appeles']}")
