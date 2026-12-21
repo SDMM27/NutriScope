@@ -44,9 +44,24 @@ jobs:
             models/model.joblib
             models/metriques.json
 
+  # TP 26, point 4 : aucun secret (clé d'API, mot de passe, jeton) dans tout l'historique Git.
+  secrets:
+    name: Chercher des secrets dans l'historique Git
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # tout l'historique, pas seulement le dernier commit
+
+      - name: Analyser l'historique avec gitleaks
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz \
+            | tar -xz gitleaks
+          ./gitleaks detect --source . --redact --verbose
+
   publier-image:
     name: Construire et publier l'image FastAPI
-    needs: ci
+    needs: [ci, secrets]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
 
@@ -197,3 +212,46 @@ jobs:
           assert 0 <= score["confidence"] <= 1, score
           print(score)
           PY
+
+  # TP 26, point 3 : un tag vX.Y.Z publie l'image puis la déploie en pré-production, sans intervention manuelle.
+  # Secrets protégés de l'environnement GitHub « preprod » : PREPROD_HOTE, PREPROD_UTILISATEUR, PREPROD_CLE_SSH.
+  # Prérequis sur la machine : Docker, `docker login ghcr.io` fait une fois, ~/nutriscope/.env (NUTRISCOPE_DB_*)
+  # et les extraits Parquet dans ~/nutriscope/extracts.
+  deployer-preprod:
+    name: Déployer en pré-production
+    needs: publier-image
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: preprod
+    env:
+      HOTE: ${{ secrets.PREPROD_HOTE }}
+      UTILISATEUR: ${{ secrets.PREPROD_UTILISATEUR }}
+    steps:
+      - name: Préparer la connexion SSH
+        env:
+          CLE_SSH: ${{ secrets.PREPROD_CLE_SSH }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$CLE_SSH" > ~/.ssh/preprod
+          chmod 600 ~/.ssh/preprod
+          ssh-keyscan -H "$HOTE" >> ~/.ssh/known_hosts
+
+      - name: Remplacer le conteneur par l'image du tag
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_REF_NAME"
+          ssh -i ~/.ssh/preprod "$UTILISATEUR@$HOTE" "
+            set -e
+            docker pull $image
+            docker rm -f nutriscope-api 2>/dev/null || true
+            docker run -d --name nutriscope-api --restart unless-stopped -p 8000:8000 \
+              --env-file ~/nutriscope/.env \
+              --mount type=bind,source=\$HOME/nutriscope/extracts,target=/app/data/extracts,readonly \
+              $image
+          "
+
+      - name: Vérifier que la pré-production sert la bonne version
+        run: |
+          curl -fsS --retry 20 --retry-delay 3 --retry-all-errors --max-time 5 \
+            "http://$HOTE:8000/sante" --output sante.json
+          cat sante.json
+          python3 -c "import json, sys; v = json.load(open('sante.json'))['version']; sys.exit(v != '$GITHUB_REF_NAME')"

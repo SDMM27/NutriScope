@@ -1,5 +1,7 @@
 # NutriScope
 
+[![CI](https://github.com/SDMM27/NutriScope/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/SDMM27/NutriScope/actions/workflows/ci.yml)
+
 ## Présentation
 
 NutriScope est un projet de service d'aide au choix alimentaire développé dans le cadre de la formation **Développeur en Intelligence Artificielle**.
