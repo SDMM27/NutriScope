@@ -1,0 +1,63 @@
+# TP 25 : NutriScope en une commande.
+#   copier .env.example en .env, puis : docker compose up --build
+# API : http://localhost:8000/docs · Appli : http://localhost:8501
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${NUTRISCOPE_DB_NAME:-nutriscope}
+      POSTGRES_USER: ${NUTRISCOPE_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${NUTRISCOPE_DB_PASSWORD:?à définir dans .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data              # données persistantes
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro  # tables créées au 1er démarrage
+    ports:
+      - "127.0.0.1:5433:5432"  # 5433 côté PC : évite le PostgreSQL déjà installé sur 5432
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  vecteurs:
+    image: chromadb/chroma:1.5.9
+    volumes:
+      - ./data/index:/data  # index des fiches construit au TP 19
+    ports:
+      - "127.0.0.1:8001:8000"
+
+  api:
+    build:
+      context: .
+      args:
+        VERSION: ${NUTRISCOPE_VERSION:-dev}
+    environment:
+      NUTRISCOPE_DB_HOST: db
+      NUTRISCOPE_DB_NAME: ${NUTRISCOPE_DB_NAME:-nutriscope}
+      NUTRISCOPE_DB_USER: ${NUTRISCOPE_DB_USER:-postgres}
+      NUTRISCOPE_DB_PASSWORD: ${NUTRISCOPE_DB_PASSWORD:?à définir dans .env}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}  # Ollama tourne sur le PC
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data/extracts:/app/data/extracts:ro  # catalogue Parquet lu par l'API
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  appli:
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+    environment:
+      NUTRISCOPE_API_URL: http://api:8000  # nom du service dans le réseau du compose
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
